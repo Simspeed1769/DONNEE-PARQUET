@@ -85,7 +85,12 @@ export function CompareSection({
    *  distingue des autres. */
   const [names, setNames] = useState<Record<string, string>>(() => namesFromParams(params));
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [seriesCount, setSeriesCount] = useState(5);
+  // Huit séries dès que la portée a déjà fixé un niveau : ouvrir un grand
+  // poste, par un clic ou par un lien partagé, c'est demander ce qu'il
+  // contient. Les deux chemins doivent donner le même écran.
+  const [seriesCount, setSeriesCount] = useState<number>(
+    () => (naturalBreakdown(filters) === "grand_post" ? 5 : SERIES_COUNTS[SERIES_COUNTS.length - 1]),
+  );
   const [showOther, setShowOther] = useState(params.get("other") === "1");
 
   const [sharedResponse, setSharedResponse] = useState<ExploreResponse | null>(null);

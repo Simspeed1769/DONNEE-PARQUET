@@ -130,10 +130,11 @@ export function ScopeBar({ metadata, value, onChange, children, hidden = [], loa
 
   const patch = (partial: Partial<AdvancedFilters>) => commit({ ...draft, ...partial });
 
+  // Ce que le tiroir contient encore, et rien d'autre : secteur et type
+  // d'établissement sont passés sur la bande, les compter ici afficherait une
+  // pastille pour des filtres déjà visibles.
   const extraCount = (draft.insurances.length ? 1 : 0)
     + (draft.envelopes.length ? 1 : 0)
-    + (draft.sectors.length ? 1 : 0)
-    + (draft.facilities.length ? 1 : 0)
     + (draft.ald === null ? 0 : 1);
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(defaultFilters(metadata));
@@ -254,6 +255,38 @@ export function ScopeBar({ metadata, value, onChange, children, hidden = [], loa
           </div>
         ) : null}
 
+        {/* Secteur et type d'établissement sortent du tiroir : sur une base où
+            l'hôpital est la question, les enfouir sous « Plus de filtres »
+            revenait à les cacher. Les deux restent côte à côte parce que le
+            choix entre elles est réel — `sector` est toujours renseigné mais
+            ne dit que public ou privé, `facility` distingue la clinique de
+            l'hôpital mais manque sur les codes SMR nés en 2024. */}
+        {!isHidden.has("sectors") ? (
+          <div className="scope-bar-field">
+            <span>Secteur</span>
+            <MultiSelect
+              label="Secteur"
+              emptyLabel="Public et privé"
+              options={metadata.sectors.map((item) => ({ value: item.code, label: item.label }))}
+              value={draft.sectors}
+              onChange={(sectors) => patch({ sectors })}
+            />
+          </div>
+        ) : null}
+
+        {!isHidden.has("facilities") ? (
+          <div className="scope-bar-field">
+            <span>Établissement</span>
+            <MultiSelect
+              label="Type d’établissement"
+              emptyLabel="Tous"
+              options={metadata.facilities.map((item) => ({ value: item.code, label: item.label }))}
+              value={draft.facilities}
+              onChange={(facilities) => patch({ facilities })}
+            />
+          </div>
+        ) : null}
+
         <div className="scope-bar-trailing">
           <div className="scope-bar-drawer" ref={drawer}>
             <button
@@ -282,20 +315,6 @@ export function ScopeBar({ metadata, value, onChange, children, hidden = [], loa
                   options={metadata.envelopes.map((item) => ({ value: item.code, label: item.label }))}
                   value={draft.envelopes}
                   onChange={(envelopes) => patch({ envelopes })}
-                />
-                <MultiSelect
-                  label="Secteur"
-                  emptyLabel="Tous"
-                  options={metadata.sectors.map((item) => ({ value: item.code, label: item.label }))}
-                  value={draft.sectors}
-                  onChange={(sectors) => patch({ sectors })}
-                />
-                <MultiSelect
-                  label="Type d’établissement"
-                  emptyLabel="Tous"
-                  options={metadata.facilities.map((item) => ({ value: item.code, label: item.label }))}
-                  value={draft.facilities}
-                  onChange={(facilities) => patch({ facilities })}
                 />
                 <label className="scope-bar-drawer-field">
                   <span>Motif d’exonération</span>
