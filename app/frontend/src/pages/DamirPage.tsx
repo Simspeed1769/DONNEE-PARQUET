@@ -51,7 +51,7 @@ type Props = {
 export type DamirSection = "panorama" | "compare";
 
 const SECTIONS: Array<{ key: DamirSection; label: string; hint: string }> = [
-  { key: "panorama", label: "Panorama", hint: "Une prestation, quatre angles" },
+  { key: "panorama", label: "Panorama", hint: "Une prestation, six angles" },
   { key: "compare", label: "Comparer", hint: "Ce que vous voulez mettre en regard" },
 ];
 

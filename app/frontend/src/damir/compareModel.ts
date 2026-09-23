@@ -9,6 +9,7 @@
  *  d'un côté, les builders de graphiques de l'autre, aucune règle dans le JSX.
  */
 
+import type { AdvancedFilters } from "../types";
 import type { ChartForm } from "../charts/buildOption";
 import type { Reading } from "../explore/model";
 import type { SeriesScope } from "../explore/seriesScope";
@@ -31,6 +32,43 @@ export const BREAKDOWNS: Array<{ key: BreakdownKey; label: string; field: string
   { key: "facility", label: "Type d’établissement", field: "facility" },
   { key: "year", label: "Année", field: null },
 ];
+
+/** Les quatre niveaux de la hiérarchie des prestations, du plus large au plus
+ *  fin. Les autres axes — région, âge, sexe, secteur — n'en font pas partie :
+ *  restreindre la portée ne les épuise jamais. */
+const HIERARCHY: BreakdownKey[] = ["grand_post", "post", "sub_post", "service"];
+
+export function isHierarchy(key: BreakdownKey): boolean {
+  return HIERARCHY.includes(key);
+}
+
+/** Le niveau qui a encore quelque chose à comparer, juste sous ce que la
+ *  portée a déjà fixé.
+ *
+ *  Comparer « les grands postes » quand la portée n'en retient qu'un donne une
+ *  série unique : une question qu'on ne pose pas. L'écran descend donc d'un
+ *  cran à chaque fois que la portée se resserre — grand poste choisi, on
+ *  compare ses postes ; poste choisi, ses sous-postes ; sous-poste choisi, ses
+ *  prestations. C'est le modèle qui décide, comme ailleurs : l'utilisateur n'a
+ *  pas à deviner qu'il lui reste un menu à changer pour que son écran dise
+ *  quelque chose.
+ */
+export function naturalBreakdown(filters: AdvancedFilters): BreakdownKey {
+  if (filters.sub_post) return "service";
+  if (filters.post) return "sub_post";
+  if (filters.grand_post) return "post";
+  return "grand_post";
+}
+
+/** Le découpage courant est-il épuisé par la portée ? Vrai quand il désigne un
+ *  niveau de hiérarchie que la portée a déjà fixé — le graphique n'y tiendrait
+ *  qu'une série. Un axe hors hiérarchie n'est jamais épuisé, et un niveau plus
+ *  fin que la portée reste un choix légitime : comparer les prestations d'un
+ *  grand poste sans passer par les postes se défend. */
+export function breakdownIsSpent(breakdown: BreakdownKey, filters: AdvancedFilters): boolean {
+  if (!isHierarchy(breakdown)) return false;
+  return HIERARCHY.indexOf(breakdown) < HIERARCHY.indexOf(naturalBreakdown(filters));
+}
 
 export type ViewKey = "line" | "bar" | "rank" | "index" | "change" | "pie"
   | "shareArea" | "diverging" | "heatmap";
@@ -76,9 +114,13 @@ export const MAX_SERIES = 8;
 export const SERIES_COUNTS = [2, 5, 8] as const;
 export const CHART_HEIGHT = 452;
 
-export function breakdownFromParams(params: URLSearchParams): BreakdownKey {
+/** Le nom du paramètre ne vit qu'ici : `fallback` sert quand l'adresse n'en
+ *  porte pas, et l'appelant n'a pas à le connaître pour savoir s'il est là. */
+export function breakdownFromParams(
+  params: URLSearchParams, fallback: BreakdownKey = "grand_post",
+): BreakdownKey {
   const raw = params.get("compare_by");
-  return BREAKDOWNS.some((item) => item.key === raw) ? raw as BreakdownKey : "grand_post";
+  return BREAKDOWNS.some((item) => item.key === raw) ? raw as BreakdownKey : fallback;
 }
 
 export function namesFromParams(params: URLSearchParams): Record<string, string> {

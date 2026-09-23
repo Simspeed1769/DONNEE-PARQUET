@@ -1,5 +1,5 @@
 /* ────────────────────────────────────────────────────────────────────────────
-   THESIS: le Panorama montre **une prestation**, sous quatre angles. Il ne
+   THESIS: le Panorama montre **une prestation**, sous six angles. Il ne
    demande plus quelle dimension observer — question à laquelle personne ne
    savait répondre, et dont la réponse ne disait pas ce qu'on mesurait. Deux
    choix suffisent : quelle prestation, quel indicateur.

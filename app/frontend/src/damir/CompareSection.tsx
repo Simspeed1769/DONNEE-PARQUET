@@ -52,7 +52,9 @@ import {
   SERIES_COUNTS,
   VIEWS,
   breakdownFromParams,
+  breakdownIsSpent,
   namesFromParams,
+  naturalBreakdown,
   scopesFromParams,
   type BreakdownKey,
   type View,
@@ -65,7 +67,11 @@ export function CompareSection({
   const params = useMemo(() => new URLSearchParams(window.location.search), [routeVersion]);
   const tokens = useChartTokens();
 
-  const [breakdown, setBreakdown] = useState<BreakdownKey>(() => breakdownFromParams(params));
+  // L'adresse d'abord — un lien partagé doit rouvrir la vue qu'il décrit.
+  // Sans elle, le découpage part du niveau que la portée laisse encore ouvert.
+  const [breakdown, setBreakdown] = useState<BreakdownKey>(
+    () => breakdownFromParams(params, naturalBreakdown(filters)),
+  );
   const [viewKey, setViewKey] = useState<ViewKey>(() => {
     const raw = params.get("view_compare");
     return VIEWS.some((item) => item.key === raw) ? raw as ViewKey : "line";
@@ -151,6 +157,20 @@ export function CompareSection({
     setSelection(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterKey, pickable]);
+
+  // Choisir « Hospitalisation » alors qu'on compare les grands postes ne
+  // laissait qu'une série à l'écran, sans rien dire du menu qu'il restait à
+  // changer. Le découpage descend donc d'un cran avec la portée. Il ne remonte
+  // jamais seul, et ne touche ni Région, ni Âge, ni Sexe, ni Secteur, ni
+  // Année : restreindre le périmètre ne les épuise pas.
+  useEffect(() => {
+    if (!breakdownIsSpent(breakdown, filters)) return;
+    setBreakdown(naturalBreakdown(filters));
+    // Descendre d'un cran, c'est demander à voir ce qu'il y a dedans : autant
+    // le montrer en entier. Huit est la borne de la palette.
+    setSeriesCount(SERIES_COUNTS[SERIES_COUNTS.length - 1]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterKey, breakdown]);
 
   const measure: ExploreMeasure | null = useMemo(
     () => sharedResponse?.measures.find((item) => item.key === measureKey) ?? sharedResponse?.measures[0] ?? null,
