@@ -411,7 +411,9 @@ et privé, `facility` (`c.ete_typ`) donne le type d'établissement exécutant.
 > C'est `facility` qui distingue l'hôpital de la clinique. Et sa modalité
 > « Hors établissement ou non renseigné » (74 % de la dépense) confond le soin
 > de ville et le manquant : la modalité 0 du SNDS, qui devrait porter le
-> premier cas, n'est jamais employée. Mesure : `docs/MESURE_SECTEUR_PUBLIC_PRIVE.md`.
+> premier cas, ne pèse que 13,5 M€ sur 109 lignes, de 2014 à 2022, et rien
+> depuis. Autant dire qu'elle ne sert pas. Mesure :
+> `docs/MESURE_SECTEUR_PUBLIC_PRIVE.md`.
 
 La hiérarchie des prestations n'est **pas** un arbre chargé d'un coup : c'est
 une cascade de filtres. `GET /api/options?grand_post=&post=&sub_post=` renvoie

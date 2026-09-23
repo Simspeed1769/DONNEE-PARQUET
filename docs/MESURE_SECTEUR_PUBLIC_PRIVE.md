@@ -133,7 +133,10 @@ public, et c'est elle qui donne le tableau de tête.
 Une réserve sur sa modalité 99 : elle vaut 69,4 % de la dépense et **confond
 deux choses** — « soin de ville, pas d'établissement » et « établissement
 inconnu ». La modalité 0 « ambulatoire, secteur libéral », qui devrait porter
-le premier cas, n'est jamais utilisée. On ne peut donc pas distinguer un vrai
+le premier cas, est quasi vide : 109 lignes et 13,5 M€ sur l'ensemble du cube,
+de 2014 à 2022, plus rien ensuite. La mesure de juin 2024 ne l'avait pas vue et
+avait conclu « jamais utilisée », ce qui était vrai de ce mois-là seulement
+(corrigé le 23/09/2026). On ne peut donc pas distinguer un vrai
 manquant d'un soin de ville. Cette modalité reste affichée telle quelle, jamais
 répartie au prorata.
 
