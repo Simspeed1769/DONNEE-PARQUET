@@ -1,0 +1,62 @@
+/* Le classement du périmètre, dans le volet repliable du Comparateur.
+   Toutes les couleurs viennent des jetons de theme.css : un type
+   d'établissement garde la même teinte d'une ligne à l'autre, et le
+   « non renseigné » prend la teinte des « Autres », jamais une couleur pleine. */
+
+.ranking { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 12px; }
+
+.ranking-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 18px; }
+.ranking-note { margin: 0 0 6px; color: var(--ink-secondary); font-size: .6rem; }
+
+.ranking-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: .58rem; color: var(--ink-secondary); }
+.ranking-legend-title { font-weight: 750; color: var(--ink); }
+.ranking-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+
+.ranking-swatch,
+.ranking-seg { display: inline-block; background: var(--series-other); }
+.ranking-swatch { width: 10px; height: 10px; border-radius: 2px; }
+
+.ranking [data-facility="1"] { background: var(--series-1); }
+.ranking [data-facility="2"] { background: var(--series-2); }
+.ranking [data-facility="3"] { background: var(--series-3); }
+.ranking [data-facility="4"] { background: var(--series-4); }
+.ranking [data-facility="6"] { background: var(--series-5); }
+.ranking [data-facility="0"] { background: var(--series-6); }
+.ranking [data-facility="99"] { background: var(--series-other); }
+
+.ranking-scroll { max-height: 460px; }
+.ranking-table .ranking-rank { width: 3.2em; color: var(--ink-muted); text-align: right; }
+.ranking-table tbody th { white-space: normal; min-width: 22ch; }
+.ranking-label { display: block; color: var(--ink); font-weight: 650; }
+.ranking-parent { display: block; margin-top: 2px; color: var(--ink-muted); font-size: .54rem; font-weight: 500; }
+
+.ranking-bar {
+  display: flex;
+  width: 160px;
+  height: 10px;
+  margin-left: auto;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+}
+.ranking-seg { height: 100%; }
+
+.ranking-state { margin: 0; color: var(--ink-secondary); font-size: .6rem; }
+
+.ranking-more {
+  align-self: flex-start;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: .58rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ranking-more:hover { background: var(--surface-hover); }
+.ranking-more:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+@media (max-width: 720px) {
+  .ranking-bar { width: 96px; }
+}

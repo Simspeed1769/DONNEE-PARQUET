@@ -1644,3 +1644,25 @@ Suite immédiate de la phase précédente : la comparaison public / privé deman
   l'écran sur `Hospitalisation Sejour` — privé 95,7 % → 95,8 % de part AMO,
   public 56,5 % → 64,6 %.
 
+## Comparateur : le classement du périmètre (28/09/2026)
+
+- **Volet « Classement du périmètre : ce qui pèse le plus, et où c'est
+  facturé »**, premier des volets repliables sous le graphique du Comparateur.
+  Postes, sous-postes ou prestations du périmètre filtré, classés selon la
+  mesure affichée, avec part, cumul, et une barre de répartition par type
+  d'établissement. Répond à « quelles prestations sont facturées dans le
+  secteur public » sans passer par une requête SQL.
+- **Route `POST /api/ranking`** (`ranking.py`) : toutes les lignes du niveau,
+  en composantes brutes, et leur découpage par `ETE_TYP_SNDS`. Le contrat
+  central tient — le classement se fait côté client avec les formules de
+  `explore.py`. Pas de plafond de cellules : un classement se lit par le haut.
+- **Mesures non additives classées par dépense présentée**, affichée en
+  colonne : classer par un taux mettait en tête des codes minuscules aux taux
+  extrêmes.
+- Calcul à l'ouverture du volet seulement.
+- **Tests** : `test_ranking.py` — composantes et non valeurs, somme des lignes
+  égale au total du Tableau aux trois niveaux, répartition par établissement
+  égale à chaque ligne, légende limitée aux types présents, niveau inconnu
+  refusé. 110 tests verts, build vert, volet relu à l'écran (secteur public :
+  64 prestations, 1 760 M€, trois types d'établissement).
+

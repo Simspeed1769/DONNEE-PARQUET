@@ -89,6 +89,36 @@ export function runPivot(payload: PivotRequest, signal?: AbortSignal): Promise<P
   return post<PivotResponse>("/api/pivot", payload, signal);
 }
 
+export type RankingLevel = "post" | "sub_post" | "service";
+export type RankingRequest = AdvancedFilters & { level: RankingLevel };
+
+export type RankingRow = {
+  key: string;
+  label: string;
+  /** Le niveau qui contient la ligne : grand poste d'un poste, poste d'un
+   *  sous-poste, « poste › sous-poste » d'une prestation. */
+  parent: string | null;
+  total: Record<string, number>;
+  /** Composantes par type d'établissement (code `ETE_TYP_SNDS`). */
+  facilities: Record<string, Record<string, number>>;
+};
+
+export type RankingResponse = {
+  level: RankingLevel;
+  level_label: string;
+  rows: RankingRow[];
+  facilities: Array<{ code: string; label: string }>;
+  first_year: number;
+  last_year: number;
+  components: string[];
+};
+
+/** Le classement d'un périmètre. Toutes les lignes du niveau, en composantes
+ *  brutes : le classement selon la mesure se fait dans le navigateur. */
+export function runRanking(payload: RankingRequest, signal?: AbortSignal): Promise<RankingResponse> {
+  return post<RankingResponse>("/api/ranking", payload, signal);
+}
+
 export type PanoramaRequest = AdvancedFilters & {
   subject_dimension: string;
   /** Modalités mises sous observation. Vide signifie « tout confondu ». */

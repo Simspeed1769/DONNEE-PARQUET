@@ -179,6 +179,7 @@ Outil_DAMIR_V1/
 | `correlations.py` | 1 200 | vocabulaire commun des 5 sources, corrélation, régression |
 | `studio.py` | 320 | `methodology()` + cadence de liquidation |
 | `pivot.py` | 213 | le Tableau : croisé à deux dimensions, composantes brutes |
+| `ranking.py` | 102 | le classement du Comparateur : toutes les lignes d'un niveau, et leur répartition par type d'établissement |
 | `csp.py` | 530 | base CSP (Insee, recensement) |
 | `population.py` | 455 | base Population (Insee) + dénominateur de référence |
 | `pathologies.py` | 416 | base Cartographie (Cnam) |
@@ -588,6 +589,7 @@ et `immutable, max-age=31536000` sur `/assets/`.
 | `POST /api/time-basis` | les quatre mesures par année de règlement AMO | `lru_cache(32)` |
 | `POST /api/reliability` | cadence de liquidation du périmètre de prestations : courbe, seuils, part liquidée et part réglée dans l'année | `lru_cache(64)` |
 | `POST /api/pivot` | le croisé à deux dimensions : composantes brutes + formules | `lru_cache(32)` |
+| `POST /api/ranking` | le classement d'un périmètre au niveau poste, sous-poste ou prestation : composantes par ligne et par type d'établissement, sans plafond de cellules | `lru_cache(32)` |
 
 Astuce notable sur `/api/explore/options` : la clé de cache neutralise `query`
 et `limit`, de sorte que **la frappe au clavier ne relance aucun balayage** —
@@ -1051,6 +1053,26 @@ panneau blanc, entre les filtres et le graphique, sur **une seule ligne** :
   rangée visible faisait osciller le rendu jusqu'à figer l'onglet ; la rangée
   fantôme ne change jamais. L'observateur ne réagit qu'à la **largeur**, jamais
   à la hauteur.
+
+**Le volet « Classement du périmètre »** (`damir/RankingPanel.tsx`, ajouté le 28/09/2026) est le premier des volets repliables sous le graphique.
+Sur le périmètre et la mesure du Comparateur, il classe **toutes** les lignes du
+niveau choisi — postes, sous-postes ou prestations —, affiche rang, valeur,
+part et cumul, et pour chaque ligne une **barre de répartition par type
+d'établissement**. C'est la réponse directe à « quelles prestations vivent dans
+le secteur public ? » : filtrer Secteur = Public, ouvrir le volet.
+
+- Il ne se calcule qu'**à l'ouverture** : il interroge toutes les prestations du
+  périmètre, ce qu'on ne fait pas pour un volet fermé.
+- **Une mesure non additive** — un taux, une moyenne — se classe par **dépense
+  présentée**, affichée en colonne, et sa répartition porte sur la dépense : un
+  classement par taux faisait remonter des codes minuscules aux taux extrêmes
+  (−739 %), ce qui ne dit pas ce qui pèse. Part et cumul n'existent alors pas.
+- La légende n'annonce que les types d'établissement présents ; le « non
+  renseigné » prend la teinte des « Autres ». Couleurs : jetons `--series-*`
+  dans `damir/rankingPanel.css`.
+- Le Tableau croisé ne pouvait pas porter ce classement : prestations × types
+  d'établissement dépasse son plafond de 2 000 cellules, qui est une limite de
+  lecture de grille. D'où la route `POST /api/ranking`, sans plafond.
 
 **Le tiroir** (`components/SeriesDrawer.tsx`) est ancré à droite et **pousse la
 page** au lieu de la recouvrir : le graphique reste visible à gauche et se met à

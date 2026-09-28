@@ -29,6 +29,7 @@ import { EChart, type EChartsOption } from "../charts/EChart";
 import { buildOption, pieOption, type ChartForm, type ChartSeries } from "../charts/buildOption";
 import { paletteColor, useChartTokens, type ChartTokens } from "../charts/tokens";
 import { SeriesPicker } from "../explore/SeriesPicker";
+import { RankingPanel } from "./RankingPanel";
 import { SeriesDrawer } from "../components/SeriesDrawer";
 import { CompareRail } from "../components/CompareRail";
 import { AdvancedFilterPanel, type FilterField } from "../components/AdvancedFilterPanel";
@@ -85,6 +86,10 @@ export function CompareSection({
    *  distingue des autres. */
   const [names, setNames] = useState<Record<string, string>>(() => namesFromParams(params));
   const [pickerOpen, setPickerOpen] = useState(false);
+  /** Le classement ne se calcule qu'une fois son volet ouvert : il interroge
+   *  toutes les prestations du périmètre, ce qu'on ne fait pas à chaque filtre
+   *  pour un volet que personne n'a déplié. */
+  const [rankingOpen, setRankingOpen] = useState(false);
   // Huit séries dès que la portée a déjà fixé un niveau : ouvrir un grand
   // poste, par un clic ou par un lien partagé, c'est demander ce qu'il
   // contient. Les deux chemins doivent donner le même écran.
@@ -729,6 +734,11 @@ export function CompareSection({
         </footer>
 
         <div className="damir-drawers">
+          <details className="damir-details" onToggle={(event) => setRankingOpen(event.currentTarget.open)}>
+            <summary>Classement du périmètre : ce qui pèse le plus, et où c’est facturé</summary>
+            {rankingOpen ? <RankingPanel filters={filters} measure={measure} /> : null}
+          </details>
+
           <details className="damir-details">
             <summary>Voir les valeurs ({tableRows.length} lignes)</summary>
             <div className="damir-table-scroll" tabIndex={0} role="group" aria-label="Valeurs du graphique">

@@ -82,6 +82,7 @@ from .regression import RegressionRequest, regression
 from .explore import ExploreRequest, OptionsRequest, aggregate_options, explore, filter_options
 from .panorama import PanoramaRequest, panorama, reference_block
 from .pivot import PivotRequest, pivot
+from .ranking import RankingRequest, ranking
 from .studio import liquidation, methodology, studio_metadata
 from .time_basis import time_basis
 
@@ -204,6 +205,22 @@ def options(
 @lru_cache(maxsize=32)
 def _pivot_cached(payload_json: str) -> dict[str, Any]:
     return pivot(repository, PivotRequest.model_validate_json(payload_json), REGIONS)
+
+
+@lru_cache(maxsize=32)
+def _ranking_cached(payload_json: str) -> dict[str, Any]:
+    return ranking(repository, RankingRequest.model_validate_json(payload_json))
+
+
+@app.post("/api/ranking")
+def ranking_view(payload: RankingRequest) -> dict[str, Any]:
+    """Le classement d'un périmètre : toutes les lignes du niveau choisi, avec
+    leurs composantes et leur répartition par type d'établissement. Le client
+    classe selon la mesure affichée."""
+    try:
+        return _ranking_cached(payload.model_dump_json())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.post("/api/pivot")
