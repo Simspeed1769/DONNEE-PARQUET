@@ -8,7 +8,7 @@ Chaque bloc est aligné sur un écran ou une méthode de l'outil :
 - B. année de règlement AMO : `time_basis`, la lecture « Comparer les deux » du Panorama,
      complétée par la décomposition des règlements de l'année selon l'année des soins, par
      la dépense et le reste après AMO en année de règlement **déduits** (AMO de règlement ÷
-     part AMO de survenance) et, si les tranches annuelles de flux `cube_parts3/` sont
+     part AMO de survenance) et, si les tranches annuelles de flux `data/cube_parts3/` sont
      présentes, par leurs valeurs réelles, qui contrôlent la déduction ;
 - C. 2025 à maturité : part de l'année de soins déjà réglée au 31/12 de la même année,
      mesurée sur les années closes et appliquée à 2025. La méthode mois par mois de
@@ -34,7 +34,7 @@ MEASURES = ["reimbursed", "expense", "coverage", "out_of_pocket"]
 MAX_DELAY = 24          # même horizon que la courbe de liquidation de l'outil
 CADENCE_MONTHS = 6      # soins de janvier à juin, paiements suivis six mois : observable chaque année
 BACKTEST_YEARS = range(2019, 2025)
-PARTS_DIR = Path(__file__).resolve().parents[1] / "cube_parts3"   # tranches annuelles de flux, avec la dépense
+PARTS_DIR = Path(__file__).resolve().parents[1] / "data" / "cube_parts3"   # tranches annuelles de flux, avec la dépense
 
 
 def scope_name(post):
@@ -66,7 +66,7 @@ def payment_rows(post):
 def payment_measures(post):
     """Dépense, AMO, part et reste par année de règlement, lus dans les tranches annuelles de flux.
 
-    Les tranches `cube_parts3/main_YYYY.parquet` (fournies le 18/09/2026) portent
+    Les tranches `data/cube_parts3/main_YYYY.parquet` (fournies le 18/09/2026) portent
     tout le contenu des fichiers de flux de l'année YYYY, dépense comprise —
     ce que le cube des délais de l'outil n'a pas. Vérifié : leur `rem` par
     année égale celui du cube des délais, et leur somme redonne le cube brut.
@@ -307,7 +307,7 @@ def render(data):
               + " | ".join(fr(pct_change(pm[y]["expense"], ded[y]), 2, " %") for y in YEARS) + " | | |")
         p("")
         if pm:
-            p("Les quatre mesures par année de règlement (tranches annuelles de flux `cube_parts3/`, hors outil) :")
+            p("Les quatre mesures par année de règlement (tranches annuelles de flux `data/cube_parts3/`, hors outil) :")
             p("")
             p("| Mesure | 2022 | 2023 | 2024 | 2025 | 23→24 | 24→25 |")
             p("|---|---:|---:|---:|---:|---:|---:|")

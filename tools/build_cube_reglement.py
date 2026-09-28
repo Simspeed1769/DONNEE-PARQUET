@@ -5,7 +5,7 @@ Le cube principal date chaque dépense au **soin**. Ce cube la date au
 paiement de l'Assurance Maladie, toutes années de soins confondues. C'est la
 lecture d'un compte de résultat, et la seule qui porte les effets de cadence.
 
-Source : les tranches annuelles de flux `cube_parts3/main_AAAA.parquet`, une par
+Source : les tranches annuelles de flux `data/cube_parts3/main_AAAA.parquet`, une par
 année de règlement, qui portent la dépense — ce que le cube des délais
 (`cube_delais.parquet`, limité au remboursement) ne permettait pas.
 
@@ -22,7 +22,7 @@ from pathlib import Path
 import duckdb
 
 ROOT = Path(__file__).resolve().parents[1]
-PARTS = ROOT / "cube_parts3"
+PARTS = ROOT / "data" / "cube_parts3"
 DELAYS = ROOT / "data" / "cube_delais.parquet"
 TARGET = ROOT / "data" / "cube_reglement.parquet"
 

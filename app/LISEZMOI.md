@@ -149,12 +149,14 @@ Outil_DAMIR_V1/
 ├── CLAUDE.md                    principes non négociables du dépôt
 ├── PRODUCT.md                   public, positionnement, principes produit
 ├── DESIGN.md                    le système visuel tel qu'il est bâti
-├── MISSION_3_BLOCS.md           feuille de route en cours (racine)
+├── livrables/                  livrables client : diapo, note de sources
+├── old/                        archives locales hors git : anciens diapos, fichiers périmés
 ├── docs/
 │   ├── PROGRESS.md              journal des phases livrées (fait / écarté / décidé)
-│   ├── missions/                MISSION_V1_V2 … V5, archivées
-│   └── sources/                 originaux Word, non versionnés
-├── data/                        ~1,3 Go — jamais modifié par l'application
+│   ├── missions/                missions V1 → V6, MISSION_3_BLOCS, prompts d'agent : archivés
+│   └── sources/                 documents de référence (descriptif des variables) ; Word non versionnés
+├── data/                        cubes, ~0,4 Go — jamais modifié par l'application
+│   └── cube_parts3/             tranches annuelles de flux (1,5 Go), entrée de tools/, hors git
 ├── tools/                       7 scripts de fabrication des données, hors runtime
 └── app/
     ├── LISEZMOI.md              ← ce document
@@ -2034,9 +2036,8 @@ emploi**. C'est le champ de la base CSP.
 | [`CLAUDE.md`](../CLAUDE.md) | les principes non négociables du dépôt |
 | [`PRODUCT.md`](../PRODUCT.md) | public, positionnement, principes produit |
 | [`DESIGN.md`](../DESIGN.md) | le système visuel tel qu'il est bâti, les 17 règles |
-| [`MISSION_3_BLOCS.md`](../MISSION_3_BLOCS.md) | la feuille de route en cours |
 | [`docs/PROGRESS.md`](../docs/PROGRESS.md) | le journal des phases : fait / écarté / décidé / non vérifié |
-| [`docs/missions/`](../docs/missions/) | les feuilles de route V1 → V6, archivées |
+| [`docs/missions/`](../docs/missions/) | les feuilles de route V1 → V6 et `MISSION_3_BLOCS`, les prompts d'agent : archivés |
 | [`tools/LISEZMOI_csp.md`](../tools/LISEZMOI_csp.md) | la fabrication du jeu CSP |
 
 ---

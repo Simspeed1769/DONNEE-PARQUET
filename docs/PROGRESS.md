@@ -1666,3 +1666,19 @@ Suite immédiate de la phase précédente : la comparaison public / privé deman
   refusé. 110 tests verts, build vert, volet relu à l'écran (secteur public :
   64 prestations, 1 760 M€, trois types d'établissement).
 
+## Rangement du dépôt (28/09/2026)
+
+- **Prompts de mission archivés** dans `docs/missions/` : `MISSION_3_BLOCS.md`,
+  qui n'était plus en cours, `PROMPT_CODEX_DIAPO.md`,
+  `PROMPT_VARIABLES_ETABLISSEMENT.md`. `CLAUDE.md` et `AGENTS.md` le disent.
+- **`livrables/`** : le diapo client et la note de sources, déplacés avec leur
+  historique git.
+- **`docs/sources/`** : le descriptif des variables Open DAMIR.
+- **`old/`**, hors git : les anciennes versions du diapo (ex-`old_ppt/`), le
+  dossier de travail `.tmp_roc_v17/`.
+- **`cube_parts3/` → `data/cube_parts3/`** : ce sont des données d'entrée.
+  `preparer.bat`, `tools/build_cube_reglement.py`,
+  `tools/etude_roc_hospitalisation.py`, `.gitignore` et deux notes suivent.
+- **Resté en place** : l'Excel de rapprochement DAMIR / DREES, périmé, était
+  ouvert dans Excel et n'a pas pu être déplacé vers `old/`.
+

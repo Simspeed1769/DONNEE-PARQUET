@@ -61,11 +61,14 @@ docs/sources/*.docx
 !.env.example
 
 # Tranches annuelles de flux (1,5 Go), source locale optionnelle de tools/etude_roc_hospitalisation.py
-cube_parts3/
+data/cube_parts3/
 
 # Dossiers de travail des agents et versions intermédiaires du diapo
 .tmp_roc_v*/
-old_ppt/
+old/
 
 # Sauvegarde de l' ancien cube, gardee le temps de valider le nouveau.
 data/cube_damir_ancien.parquet
+
+# Fichiers verrous d'Office, créés tant qu'un document est ouvert
+~$*

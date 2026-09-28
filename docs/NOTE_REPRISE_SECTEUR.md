@@ -1,7 +1,7 @@
 # Note de reprise — secteur public/privé dans les cubes et dans l'outil
 
 *Écrite le 23 septembre 2026, à l'attention de la session suivante. La mission
-décrite dans `docs/PROMPT_VARIABLES_ETABLISSEMENT.md` est **faite, ses trois
+décrite dans `docs/missions/PROMPT_VARIABLES_ETABLISSEMENT.md` est **faite, ses trois
 étapes comprises**. Cette note dit ce qui a changé, ce que les cubes
 contiennent désormais, et les décisions qui restent ouvertes.*
 
@@ -173,7 +173,7 @@ dialecte de duckdb abandonne. D'où, dans `build_cube_damir.py` :
 ## Ce qui reste ouvert, pour toi
 
 **Le cube des règlements.** Il n'existe pas sur ce poste et sa source
-(`cube_parts3/`) non plus. Lui donner `sec` et `ete_typ` demanderait d'adapter
+(`data/cube_parts3/`) non plus. Lui donner `sec` et `ete_typ` demanderait d'adapter
 `tools/build_cube_reglement.py` pour qu'il parte du cube brut plutôt que de
 tranches disparues. Tant que ce n'est pas fait, `ignore_facility=True` protège.
 

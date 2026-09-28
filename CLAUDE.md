@@ -4,8 +4,9 @@ Instructions pour Claude Code sur ce dépôt.
 
 ## Où se trouve quoi
 
-- `MISSION_3_BLOCS.md` — la feuille de route **en cours**, à la racine. Les
-  missions achevées sont archivées dans `docs/missions/`.
+- **Aucune feuille de route en cours à la racine.** Les missions achevées et
+  les prompts d'agent sont archivés dans `docs/missions/`, dont la dernière,
+  `MISSION_3_BLOCS.md`.
 - **`app/LISEZMOI.md` — la référence unique sur l'état du code.** Audit vérifié
   par lecture et par exécution : technologies, données, routes, écrans, règles,
   défauts connus. En cas de doute sur ce que fait l'application, c'est ce
@@ -16,6 +17,11 @@ Instructions pour Claude Code sur ce dépôt.
   design ; ils restent à la racine pour cette raison.
 - `app/` — le produit (`backend/`, `frontend/`). `data/` — les cubes.
   `tools/` — les scripts de fabrication des données, hors runtime.
+- `livrables/` — les livrables client : diapo, note de sources.
+  `docs/sources/` — les documents de référence, dont le descriptif des
+  variables Open DAMIR. `old/` — archives locales hors git : anciennes
+  versions du diapo, fichiers de travail périmés. `data/cube_parts3/` — les
+  tranches annuelles de flux, entrée de deux scripts de `tools/`, hors git.
 
 ## Principes non négociables
 

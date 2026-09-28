@@ -50,7 +50,7 @@ incomplète, données arrêtées au 31/12/2025) et **refaire l'exercice en anné
   ce que l'AMO a payé pendant l'année, toutes années de soins confondues. Le
   cube de l'outil ne porte, sur cet axe, que le remboursement AMO ; la dépense,
   la part AMO et le reste après AMO en année de règlement viennent des **tranches
-  annuelles de flux** (`cube_parts3/main_AAAA.parquet`, une par année de
+  annuelles de flux** (`data/cube_parts3/main_AAAA.parquet`, une par année de
   règlement) fournies le 18 septembre — vérifiées : leur AMO annuel est celui du
   cube des délais à l'euro près, et leur somme redonne le cube principal. Elles
   ne sont pas encore intégrées à l'outil. **Dans l'outil**, on peut les
@@ -327,7 +327,7 @@ L'application doit tourner (`DAMIR.bat`, http://127.0.0.1:8000).
    premières lignes des tableaux « année civile ». La dépense, la part AMO et
    le reste après AMO en année de règlement ne sont pas dans l'outil : on les
    déduit (AMO de règlement ÷ part AMO de survenance, § 2), et le script les
-   contrôle contre `cube_parts3/main_AAAA.parquet` (une tranche par année de
+   contrôle contre `data/cube_parts3/main_AAAA.parquet` (une tranche par année de
    règlement) avec les mêmes filtres de poste que l'outil.
    - [Comparer les deux — séjours](http://127.0.0.1:8000/?page=damir&section=panorama&view=evolution&start_year=2022&end_year=2025&grand_post=Hospitalisation&post=Hospitalisation%20Sejour&measure=reimbursed&time_basis=both)
    - [Comparer les deux — honoraires](http://127.0.0.1:8000/?page=damir&section=panorama&view=evolution&start_year=2022&end_year=2025&grand_post=Hospitalisation&post=Hospitalisation%20Honoraires&measure=reimbursed&time_basis=both)

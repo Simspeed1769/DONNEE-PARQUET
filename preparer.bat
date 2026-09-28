@@ -27,7 +27,7 @@ if exist "data\cube_damir.parquet" (
 )
 
 echo [5/5] Construction du cube des reglements...
-if exist "cube_parts3\main_2025.parquet" (
+if exist "data\cube_parts3\main_2025.parquet" (
     "app\backend\.venv\Scripts\python.exe" "tools\build_cube_reglement.py"
     if errorlevel 1 goto :error
 ) else (
