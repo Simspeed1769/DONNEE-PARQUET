@@ -60,3 +60,9 @@
 @media (max-width: 720px) {
   .ranking-bar { width: 96px; }
 }
+
+/* Le libellé est la deuxième colonne : la règle commune des tableaux repliés
+   n'aligne à gauche que la première, ce qui poussait les libellés à droite,
+   loin de leur rang. */
+.ranking-table thead th:nth-child(2),
+.ranking-table tbody th { text-align: left; }
