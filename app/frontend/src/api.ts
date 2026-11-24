@@ -19,6 +19,7 @@ import type {
   PopulationMetadata,
   PopulationOverview,
 } from "./types";
+import type { ArretsMetadata, ArretsOverview } from "./arrets/model";
 import type { ExploreResponse } from "./explore/model";
 import type { PanoramaResponse } from "./panorama/model";
 import type { PivotResponse } from "./pivot/model";
@@ -355,6 +356,17 @@ export async function downloadPopulationExtraction(format: "csv" | "xlsx", paylo
   anchor.click();
   anchor.remove();
   URL.revokeObjectURL(url);
+}
+
+export function getArretsMetadata(signal?: AbortSignal): Promise<ArretsMetadata> {
+  return request<ArretsMetadata>("/api/arrets/meta", signal);
+}
+
+export function getArretsOverview(
+  payload: { risk: string; population: string },
+  signal?: AbortSignal,
+): Promise<ArretsOverview> {
+  return post<ArretsOverview>("/api/arrets/overview", payload, signal);
 }
 
 export function getMortalityMetadata(signal?: AbortSignal): Promise<MortalityMetadata> {

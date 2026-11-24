@@ -315,6 +315,22 @@ def methodology(repo: QueryRepository) -> dict[str, Any]:
         f"{min(population_years)}–{max(population_years)}"
         if population_years else "Période disponible"
     )
+    arrets_available = bool(getattr(repo, "has_arrets", False))
+    arrets_period = "Période disponible"
+    arrets_limits: list[str] = []
+    if arrets_available:
+        try:
+            from .arrets import arrets_metadata
+            arrets_meta = arrets_metadata(repo)
+            arrets_period = f"{min(arrets_meta['years'])}–{max(arrets_meta['years'])}"
+            arrets_limits = [
+                *arrets_meta["limitations"],
+                *(f"{risk['label']} — {limit}" for risk in arrets_meta["risks"] for limit in risk["limitations"]),
+                arrets_meta["naf_limitation"],
+                arrets_meta["sex_limitation"],
+            ]
+        except Exception:
+            pass
     measures = [{
         "key": metric.key,
         "label": metric.label,
@@ -431,6 +447,19 @@ def methodology(repo: QueryRepository) -> dict[str, Any]:
                 "Le total « Ensemble » du classeur n’est pas chargé : il est recalculé par somme des hommes et des femmes.",
             ],
             "status": "Disponible" if population_available else "Indisponible",
+        },
+        "arrets_source": {
+            "key": "arrets",
+            "name": "Indemnités journalières",
+            "producer": "Assurance Maladie",
+            "description": "Arrêts de travail indemnisés : nombre d’arrêts, de personnes et de journées, montants et durée moyenne, pour la maladie, les accidents du travail et maladies professionnelles, la maternité et le temps partiel thérapeutique.",
+            "granularity": "Année et un seul axe à la fois : durée, âge, région, département ou secteur de l’employeur.",
+            "period": arrets_period,
+            "dimensions": ["Temps", "Durée", "Âge", "Sexe (maladie)", "Territoire", "Secteur"],
+            "measures_count": 7,
+            "badges": ["Régime général", "Axes non croisés"],
+            "limitations": arrets_limits,
+            "status": "Disponible" if arrets_available else "Indisponible",
         },
         "reliability": reliability,
         "measures": measures,

@@ -1682,3 +1682,24 @@ Suite immédiate de la phase précédente : la comparaison public / privé deman
 - **Resté en place** : l'Excel de rapprochement DAMIR / DREES, périmé, était
   ouvert dans Excel et n'a pas pu être déplacé vers `old/`.
 
+## Arrêts de travail · étape 1 — Données et Panorama (24/11/2026)
+
+- **Fait** : sixième base, depuis 22 classeurs ameli (IJ, 2009-2024) —
+  `tools/build_arrets.py`, `app/backend/app/arrets.py`, deux routes, la page
+  `ArretsPage` et son modèle, la source au référentiel. Six lectures, sept
+  mesures, quatre risques.
+- **Décision** : une section à part, pas DAMIR. Autre champ (régime général
+  hors indépendants), autres mesures (arrêts, personnes, durée). Les IJ de DAMIR
+  restent : motifs, tous régimes, 2025, croisements. Parité fonctionnelle.
+- **Décision** : pas de courbe sur la durée (tranches inégales), pas de
+  camembert de personnes hors âge ; l'additivité est dite par le serveur.
+- **Trouvé à la source** : en AT-MP, deux en-têtes portent « 2015, 2017, 2016,
+  2018 ». Étiquettes remises, journalisées, validées par les totaux des autres
+  classeurs et par les moyennes publiées. Jusqu'en 2016, le sexe manque sur au
+  plus 0,24 % des arrêts maladie.
+- **Écarté** : les deux séries Covid, closes ; la carte par département, faute
+  de fond de carte.
+- **Reste** : étape 2 (Comparer, extraction, renvois croisés avec DAMIR), étape 3
+  (motifs et prescripteurs, depuis `cube_arrets`).
+- **Tests** : `test_arrets.py`, 7 tests ; 117 verts au total, build vert, écran
+  relu en clair et en sombre.

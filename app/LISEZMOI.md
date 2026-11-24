@@ -252,6 +252,7 @@ l'application** : `data/` est en lecture seule au runtime.
 | `pathologies/effectifs.parquet` | 49 Mo | **5 796 000** | 16, dont `ntop` (patients), `npop` (population de référence), `dept`, `cla_age_5` |
 | `csp/csp_core.parquet` | 12,7 Mo | **696 159** | 20, dont `effectif` (pondéré IPONDI), `population_reference` |
 | `population/population.parquet` | 93 Ko | **33 480** | 9, dont `age_90_plus_agrege` |
+| `arrets/arrets.parquet` | 282 Ko | **8 492** | 15 : `risque, population, axe, code, libelle, ordre, annee, est_total`, puis sept mesures publiées. Séries IJ d’ameli, entrées le 24/11/2026 |
 | `mortalite/mortalite_core.parquet` | 19 Ko | **5 160** | 13, dont `is_detail`, `cause_order` |
 | `prs_nat_transco.csv` | 152 Ko | **1 630** | `prs_nat, libelle, grand_poste, poste, sous_poste` |
 | `pathologies/regions.geojson` | 1,1 Mo | — | fond de carte régional |
@@ -272,6 +273,7 @@ atteint au moins 1 % du maximum, ce qui donne en pratique 2015–2024.
 | **Cartographie des pathologies** | Cnam | année × pathologie × âge quinquennal × sexe × territoire | effectifs < 10 masqués à la source. Une personne compte dans plusieurs pathologies. Aucune dépense. |
 | **CSP (recensement)** | Insee | millésime × région × âge × sexe × CSP (6 ou 29 postes) | champ = actifs **ayant un emploi** (TACT = 11). Effectifs pondérés. Rupture de nomenclature PCS 2003 → PCS 2020 sur les 29 postes. |
 | **Mortalité** | INSERM–CépiDc | année × cause × 6 périmètres de population | **source nationale** : aucune région, aucune population de référence — donc jamais de taux de mortalité. Blocs sexe et âge publiés séparément : aucun croisement sexe × âge. |
+| **Arrêts de travail** | Assurance Maladie (ameli) | année × risque × **un seul axe** : durée, âge, région, département ou secteur | axes jamais croisés ; régime général hors indépendants ; ni ALD ni motif. Les personnes ne s’additionnent que par âge. La maladie contient déjà le temps partiel thérapeutique. |
 | **Population** | Insee | année × région × sexe × âge quinquennal | population au **1er janvier**, pas une moyenne annuelle. Métropole seule avant 1990, Mayotte à partir de 2014. Régions rétropolées sur les 13 actuelles depuis 1975. |
 
 ### Le cube compact
@@ -296,6 +298,7 @@ l'écrit dans la console. Le dérivé ne prend jamais le pas sur sa source.
 | `build_csp_dataset.py` | 465 | jeu CSP depuis les fichiers détail du recensement |
 | `build_csp_core.py` | 320 | `csp_core.parquet` consolidé |
 | `build_population.py` | 288 | `population.parquet` depuis le classeur Insee |
+| `build_arrets.py` | 260 | `arrets.parquet` depuis 22 classeurs ameli ; contrôle bloquant des totaux, d’un classeur à l’autre et des moyennes publiées |
 | `build_mortality_core.py` | 85 | `mortalite_core.parquet` depuis le classeur CépiDc |
 | `rapport_qualite.py` | 191 | classeur de contrôle qualité (inconnus, négatifs, hors-transco) |
 | `calage_damir.py` | 129 | classeur de calage contre la statistique officielle Cnam |
@@ -959,7 +962,7 @@ quatre groupes.
 
 | Groupe | Entrées |
 |---|---|
-| **EXPLORER** | DAMIR · Pathologies · CSP · Mortalité · Population |
+| **EXPLORER** | DAMIR · Pathologies · CSP · Mortalité · Population · Arrêts de travail |
 | **CROISER** | Croisements · Tableau |
 | **EXTRAIRE** | Extraire |
 | **RÉFÉRENTIEL** | Données & méthode |
@@ -1260,6 +1263,26 @@ n'y a donc aucune réforme régionale à gérer, mais les chiffres anciens sont
 reconstitués.
 
 ---
+
+### 10.5 bis Arrêts de travail — `pages/ArretsPage.tsx` + `arrets/model.ts`
+
+Séries « Indemnités journalières » d’ameli, 2009-2024 (entrées le 24/11/2026).
+**Panorama seul pour l’instant** : ni Comparer, ni extraction. Une requête par
+risque et population rapporte toutes les lectures ; mesure, année et lecture se
+changent sans repasser par le serveur. Les IJ de DAMIR restent en place.
+
+| Lecture | Formes | Conditions |
+|---|---|---|
+| Évolution | Courbe · Barres | jamais sur la part, qui y vaudrait 100 % |
+| Durée | Barres · Camembert | pas de courbe : tranches de largeurs inégales |
+| Âge | Barres · Courbe · Camembert | — |
+| Sexe | Courbe · Barres · Camembert | maladie seulement, population « ensemble » |
+| Territoire | Carte · Régions · Départements | absente pour le temps partiel thérapeutique et dès qu’un sexe est choisi |
+| Secteur | Classement | absente dès qu’un sexe est choisi |
+
+Camembert : seulement là où `additive_axes` le permet — le serveur le dit, mesure
+par mesure et axe par axe. La carte part de zéro, comme celle des autres bases :
+sur une moyenne, dont les régions diffèrent peu, le classement se lit mieux.
 
 ### 10.6 Croisements — `pages/CorrelationsPage.tsx` + `correlations/GuidedPanel.tsx`
 

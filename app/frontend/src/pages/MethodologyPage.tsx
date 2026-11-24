@@ -79,7 +79,7 @@ export function MethodologyPage({ routeVersion = 0 }: Props) {
     if (!methodology) return [];
     return [
       methodology.source, methodology.pathology_source, methodology.csp_source,
-      methodology.mortality_source, methodology.population_source,
+      methodology.mortality_source, methodology.population_source, methodology.arrets_source,
     ].filter((source): source is MethodSource => Boolean(source));
   }, [methodology]);
 

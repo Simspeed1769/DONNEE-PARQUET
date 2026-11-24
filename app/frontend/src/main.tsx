@@ -13,6 +13,7 @@ import "./correlations.css";
 import "./pivot.css";
 import "./methodology.css";
 import "./extraction.css";
+import "./arrets/arrets.css";
 import "./components/copyLinkButton.css";
 import "./components/multiSelect.css";
 import "./components/compareRail.css";

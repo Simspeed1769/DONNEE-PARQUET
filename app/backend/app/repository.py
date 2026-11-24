@@ -73,6 +73,11 @@ MORTALITY_PARQUET_PATH = MORTALITY_DIR / "mortalite_core.parquet"
 MORTALITY_PATH = Path(MORTALITY_DATA_ENV).resolve() if MORTALITY_DATA_ENV else (
     MORTALITY_PARQUET_PATH if MORTALITY_PARQUET_PATH.exists() else MORTALITY_XLSX_PATH
 ).resolve()
+# Produit par `tools/build_arrets.py` à partir des séries ameli. Optionnel :
+# sans lui, l'écran Arrêts de travail disparaît et rien d'autre ne change.
+ARRETS_PATH = Path(os.environ.get(
+    "ARRETS_DATA_PATH", DATA_DIR / "arrets" / "arrets.parquet"
+)).resolve()
 FRONTEND_DIST = WEBAPP_DIR / "frontend" / "dist"
 FRONTEND_ASSETS = FRONTEND_DIST / "assets"
 
@@ -239,6 +244,11 @@ class DamirRepository:
         if self.has_population:
             self._connection.execute(
                 f"CREATE VIEW population AS SELECT * FROM read_parquet('{_duckdb_path(POPULATION_PATH)}')"
+            )
+        self.has_arrets = ARRETS_PATH.exists()
+        if self.has_arrets:
+            self._connection.execute(
+                f"CREATE VIEW arrets AS SELECT * FROM read_parquet('{_duckdb_path(ARRETS_PATH)}')"
             )
         self.has_mortality = MORTALITY_PATH.exists()
         self.mortality_file_size = MORTALITY_PATH.stat().st_size if self.has_mortality else 0

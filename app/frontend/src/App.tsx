@@ -31,19 +31,21 @@ const pageImports = {
   csp: () => import("./pages/CspPage"),
   mortality: () => import("./pages/MortalityPage"),
   population: () => import("./pages/PopulationPage"),
+  arrets: () => import("./pages/ArretsPage"),
   correlations: () => import("./pages/CorrelationsPage"),
   pivot: () => import("./pages/PivotPage"),
   extraction: () => import("./pages/ExtractionPage"),
   methodology: () => import("./pages/MethodologyPage"),
 };
 
-const PAGES: PageKey[] = ["damir", "pathologies", "csp", "mortality", "population", "correlations", "pivot", "extraction", "methodology"];
+const PAGES: PageKey[] = ["damir", "pathologies", "csp", "mortality", "population", "arrets", "correlations", "pivot", "extraction", "methodology"];
 
 const DamirPage = lazyPage(() => pageImports.damir().then((module) => ({ default: module.DamirPage })));
 const PathologyPage = lazyPage(() => pageImports.pathologies().then((module) => ({ default: module.PathologyPage })));
 const CspPage = lazyPage(() => pageImports.csp().then((module) => ({ default: module.CspPage })));
 const MortalityPage = lazyPage(() => pageImports.mortality().then((module) => ({ default: module.MortalityPage })));
 const PopulationPage = lazyPage(() => pageImports.population().then((module) => ({ default: module.PopulationPage })));
+const ArretsPage = lazyPage(() => pageImports.arrets().then((module) => ({ default: module.ArretsPage })));
 const CorrelationsPage = lazyPage(() => pageImports.correlations().then((module) => ({ default: module.CorrelationsPage })));
 const PivotPage = lazyPage(() => pageImports.pivot().then((module) => ({ default: module.PivotPage })));
 const ExtractionPage = lazyPage(() => pageImports.extraction().then((module) => ({ default: module.ExtractionPage })));
@@ -175,6 +177,7 @@ function App() {
     if (page === "csp" || (page === "extraction" && extractionSource === "csp")) return "Recensement Insee · 2015–2023";
     if (page === "mortality" || (page === "extraction" && extractionSource === "mortality")) return "CépiDc · 2015–2024";
     if (page === "population" || (page === "extraction" && extractionSource === "population")) return "Estimations Insee · 1975–2026";
+    if (page === "arrets") return "Ameli · 2009–2024";
     if (page === "damir") return "Open DAMIR";
     if (page === "correlations") return "Croisements entre sources";
     if (page === "pivot") return "Croisé dynamique";
@@ -195,6 +198,7 @@ function App() {
     if (page === "csp" || (page === "extraction" && extractionSource === "csp")) return "CSP";
     if (page === "mortality" || (page === "extraction" && extractionSource === "mortality")) return "Mortalité";
     if (page === "population" || (page === "extraction" && extractionSource === "population")) return "Population";
+    if (page === "arrets") return "Arrêts de travail";
     if (page === "damir") return "DAMIR";
     if (page === "correlations") return "Croisements";
     if (page === "pivot") return "Tableau";
@@ -230,6 +234,7 @@ function App() {
             {navButton("csp", "grid", "CSP")}
             {navButton("mortality", "chart", "Mortalité")}
             {navButton("population", "grid", "Population")}
+            {navButton("arrets", "chart", "Arrêts de travail")}
           </div>
           <div className="nav-section">
             <span className="nav-caption">CROISER</span>
@@ -268,6 +273,7 @@ function App() {
           {page === "csp" ? <CspPage key={`csp-${routeVersion}`} routeVersion={routeVersion} onOpenExtraction={(params) => navigate("extraction", params)} onOpenMethodology={() => ouvrirReferentiel("sources")} /> : null}
           {page === "mortality" ? <MortalityPage key={`mortality-${routeVersion}`} routeVersion={routeVersion} onOpenExtraction={(params) => navigate("extraction", params)} onOpenMethodology={() => ouvrirReferentiel("sources")} /> : null}
           {page === "population" ? <PopulationPage key={`population-${routeVersion}`} routeVersion={routeVersion} onOpenExtraction={(params) => navigate("extraction", params)} onOpenMethodology={() => ouvrirReferentiel("sources")} /> : null}
+          {page === "arrets" ? <ArretsPage key={`arrets-${routeVersion}`} routeVersion={routeVersion} onOpenMethodology={() => ouvrirReferentiel("sources")} /> : null}
           {page === "correlations" ? <CorrelationsPage key={`correlations-${routeVersion}`} onOpenMethodology={() => ouvrirReferentiel("sources")} /> : null}
           {page === "pivot" ? <PivotPage key={`pivot-${routeVersion}`} metadata={metadata} routeVersion={routeVersion} onOpenExtraction={(params) => navigate("extraction", params)} onOpenMethodology={() => ouvrirReferentiel("mesures")} /> : null}
           {page === "extraction" ? <ExtractionPage key={`extraction-${routeVersion}`} metadata={metadata} routeVersion={routeVersion} onSourceChange={setExtractionSource} onOpenMethodology={() => ouvrirReferentiel("mesures")} /> : null}

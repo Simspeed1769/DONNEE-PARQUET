@@ -54,6 +54,7 @@ from .pathologies import (
     pathology_metadata,
     pathology_overview,
 )
+from .arrets import ArretsOverviewRequest, arrets_metadata, arrets_overview
 from .mortality import (
     MORTALITY_DIMENSIONS,
     MORTALITY_GROUPS,
@@ -489,6 +490,22 @@ def population_extraction_csv(payload: PopulationExtractionRequest) -> Streaming
 @app.post("/api/population/extraction.xlsx")
 def population_extraction_xlsx(payload: PopulationExtractionRequest) -> StreamingResponse:
     return xlsx_response(_population_spec(payload))
+
+
+@app.get("/api/arrets/meta")
+def arrets_metadata_view() -> dict[str, Any]:
+    try:
+        return arrets_metadata(repository)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/arrets/overview")
+def arrets_overview_view(payload: ArretsOverviewRequest) -> dict[str, Any]:
+    try:
+        return arrets_overview(repository, payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.get("/api/mortality/meta")

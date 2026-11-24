@@ -1,0 +1,42 @@
+{
+  "source": "Assurance maladie, données ouvertes, rubrique Indemnités journalières",
+  "fichiers": [
+    "2009-a-2024_ij-accident-du-travail-maladie-professionnelle-selon-age_serie-annuelle.xlsx",
+    "2009-a-2024_ij-accident-du-travail-maladie-professionnelle-selon-departement_serie-annuelle.xlsx",
+    "2009-a-2024_ij-accident-du-travail-maladie-professionnelle-selon-region_serie-annuelle.xlsx",
+    "2009-a-2024_ij-maladie-hors-derogatoires-selon-age-femmes_serie-annuelle.xlsx",
+    "2009-a-2024_ij-maladie-hors-derogatoires-selon-age-hommes_serie-annuelle.xlsx",
+    "2009-a-2024_ij-maladie-hors-derogatoires-selon-age_serie-annuelle.xlsx",
+    "2009-a-2024_ij-maladie-hors-derogatoires-selon-departement_serie-annuelle.xlsx",
+    "2009-a-2024_ij-maladie-hors-derogatoires-selon-region_serie-annuelle.xlsx",
+    "2009-a-2024_ij-maladie-temps-partiel-therapeutique-selon-age_serie-annuelle.xlsx",
+    "2010-a-2024_ij-maternite-adoption-selon-age_serie-annuelle.xlsx",
+    "2010-a-2024_ij-maternite-adoption-selon-departement_serie-annuelle.xlsx",
+    "2010-a-2024_ij-maternite-adoption-selon-region_serie-annuelle.xlsx",
+    "2011-a-2024_ij-accident-du-travail-maladie-professionnelle-selon-duree-arret_serie-annuelle.xlsx",
+    "2011-a-2024_ij-maladie-hors-derogatoires-selon-duree-arret-femmes_serie-annuelle.xlsx",
+    "2011-a-2024_ij-maladie-hors-derogatoires-selon-duree-arret-hommes_serie-annuelle.xlsx",
+    "2011-a-2024_ij-maladie-hors-derogatoires-selon-duree-arret_serie-annuelle.xlsx",
+    "2011-a-2024_ij-maladie-temps-partiel-therapeutique-selon-duree-arret_serie-annuelle.xlsx",
+    "2011-a-2024_ij-maternite-adoption-selon-duree-arret_serie-annuelle.xlsx",
+    "2014-a-2024_ij-accident-du-travail-maladie-professionnelle-selon-code-naf-employeur_serie-annuelle.xlsx",
+    "2014-a-2024_ij-maladie-hors-derogatoires-selon-code-naf-employeur_serie-annuelle.xlsx",
+    "2014-a-2024_ij-maladie-temps-partiel-therapeutique-selon-code-naf-employeur_serie-annuelle.xlsx",
+    "2014-a-2024_ij-maternite-adoption-selon-code-naf-employeur_serie-annuelle.xlsx"
+  ],
+  "lignes": 8492,
+  "annees": [
+    2009,
+    2024
+  ],
+  "entetes_remis_dans_l_ordre": [
+    "2009-a-2024_ij-accident-du-travail-maladie-professionnelle-selon-age_serie-annuelle.xlsx / tous Nb bénéf, f(âge)",
+    "2009-a-2024_ij-accident-du-travail-maladie-professionnelle-selon-departement_serie-annuelle.xlsx / tous Mnt, f(dpt)"
+  ],
+  "controles": [
+    "sommes = totaux publiés",
+    "totaux identiques entre classeurs",
+    "femmes + hommes = ensemble",
+    "montant / journées = montant moyen publié"
+  ]
+}

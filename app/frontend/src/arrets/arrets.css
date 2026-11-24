@@ -1,0 +1,19 @@
+/* Arrêts de travail : la rangée des quatre choix. Même hauteur et mêmes
+   libellés que Mortalité ; seule la grille lui est propre. */
+
+.arrets-filter-row { grid-template-columns: minmax(230px, 1.6fr) minmax(150px, 1fr) minmax(220px, 1.4fr) minmax(110px, .6fr); }
+.arrets-filter-row-short { grid-template-columns: minmax(230px, 1.6fr) minmax(220px, 1.4fr) minmax(110px, .6fr); }
+.arrets-filter-row .choice-select { border-color: var(--line-strong); border-radius: var(--radius); }
+.arrets-filter-row .choice-select summary { min-height: 39px; padding: 0 11px; }
+.arrets-filter-row .choice-select summary > span:first-child { display: none; }
+.arrets-filter-row .choice-select summary strong { max-width: none; color: var(--ink-soft); font-size: .63rem; font-weight: 500; }
+
+@media (max-width: 900px) {
+  .arrets-filter-row,
+  .arrets-filter-row-short { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 560px) {
+  .arrets-filter-row,
+  .arrets-filter-row-short { grid-template-columns: 1fr; }
+}

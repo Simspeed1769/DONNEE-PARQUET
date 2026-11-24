@@ -1,4 +1,4 @@
-export type PageKey = "damir" | "pathologies" | "csp" | "mortality" | "population" | "correlations" | "pivot" | "extraction" | "methodology";
+export type PageKey = "damir" | "pathologies" | "csp" | "mortality" | "population" | "arrets" | "correlations" | "pivot" | "extraction" | "methodology";
 export type MetricKind = "money" | "quantity" | "percent" | "index" | "raw";
 
 export type Region = { code: number; label: string };
@@ -389,6 +389,7 @@ export type Methodology = {
   csp_source?: MethodSource;
   mortality_source?: MethodSource;
   population_source?: MethodSource;
+  arrets_source?: MethodSource;
   reliability: Reliability;
   measures: MeasureOption[];
   dimensions: DimensionOption[];
