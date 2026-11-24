@@ -367,6 +367,16 @@ export type MortalityExtractionRequest = {
   limit: number;
 };
 
+export type ArretsExtractionRequest = {
+  risk: string;
+  population: string;
+  axis: string;
+  start_year: number;
+  end_year: number;
+  measures: string[];
+  limit: number;
+};
+
 export type MethodSource = {
   key: string;
   name: string;

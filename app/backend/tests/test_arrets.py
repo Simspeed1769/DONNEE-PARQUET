@@ -20,11 +20,14 @@ from fastapi import HTTPException
 from app.arrets import (
     MEASURES,
     OVER_ONE_YEAR,
+    ArretsExtractionRequest,
     ArretsOverviewRequest,
+    arrets_extraction_preview,
+    arrets_extraction_rows,
     arrets_metadata,
     arrets_overview,
 )
-from app.main import arrets_metadata_view, arrets_overview_view
+from app.main import arrets_extraction_csv, arrets_extraction_xlsx, arrets_metadata_view, arrets_overview_view
 from app.repository import repository
 
 
@@ -86,6 +89,37 @@ class ArretsTests(unittest.TestCase):
         with self.assertRaises(HTTPException) as refused:
             arrets_overview_view(ArretsOverviewRequest(risk="xx"))
         self.assertEqual(refused.exception.status_code, 422)
+
+
+@unittest.skipUnless(repository.has_arrets, "base Arrêts de travail absente du poste")
+class ArretsExtractionTests(unittest.TestCase):
+    def test_rows_carry_the_published_total_once(self):
+        rows = arrets_extraction_rows(repository, ArretsExtractionRequest(
+            axis="duree", start_year=2024, end_year=2024, measures=["beneficiaires"]))
+        totals = [row for row in rows if row["modality"] == "Ensemble (total publié)"]
+        self.assertEqual([row["beneficiaires"] for row in totals], [5687909])
+        self.assertEqual(len(rows), 9)
+
+    def test_preview_counts_everything_and_shows_the_limit(self):
+        preview = arrets_extraction_preview(repository, ArretsExtractionRequest(
+            risk="__all__", population="__all__", axis="departement", limit=10))
+        self.assertTrue(preview["limited"])
+        self.assertEqual(len(preview["rows"]), 10)
+        self.assertGreater(preview["total_rows"], 4000)
+
+    def test_unpublished_combination_is_empty_not_invented(self):
+        self.assertEqual(arrets_extraction_rows(repository, ArretsExtractionRequest(risk="tpt", axis="region")), [])
+
+    def test_refusals(self):
+        for payload in ({"axis": "xx"}, {"measures": []}, {"measures": ["xx"]}, {"risk": "xx"},
+                        {"population": "xx"}, {"start_year": 2024, "end_year": 2011}):
+            with self.assertRaises(ValueError):
+                arrets_extraction_rows(repository, ArretsExtractionRequest(**payload))
+
+    def test_exports_answer(self):
+        payload = ArretsExtractionRequest(measures=["duree_moyenne"])
+        self.assertIn("csv", arrets_extraction_csv(payload).media_type)
+        self.assertIn("sheet", arrets_extraction_xlsx(payload).media_type)
 
 
 if __name__ == "__main__":

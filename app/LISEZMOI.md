@@ -1267,7 +1267,8 @@ reconstitués.
 ### 10.5 bis Arrêts de travail — `pages/ArretsPage.tsx` + `arrets/model.ts`
 
 Séries « Indemnités journalières » d’ameli, 2009-2024 (entrées le 24/11/2026).
-**Panorama seul pour l’instant** : ni Comparer, ni extraction. Une requête par
+Trois sections : *Panorama*, *Comparer*, et *Motifs et prescripteurs* quand le
+cube DAMIR des arrêts est sur le poste. Dans le Panorama, une requête par
 risque et population rapporte toutes les lectures ; mesure, année et lecture se
 changent sans repasser par le serveur. Les IJ de DAMIR restent en place.
 
@@ -1283,6 +1284,20 @@ changent sans repasser par le serveur. Les IJ de DAMIR restent en place.
 Camembert : seulement là où `additive_axes` le permet — le serveur le dit, mesure
 par mesure et axe par axe. La carte part de zéro, comme celle des autres bases :
 sur une moyenne, dont les régions diffèrent peu, le classement se lit mieux.
+
+**Comparer** (`arrets/CompareSection.tsx`, `arrets/compare.ts`) : on choisit
+d’abord *selon quoi* — durée, âge, région, département, secteur ou risque —, les
+axes n’étant jamais croisés à la source. Chaque série peut porter son risque, et
+son sexe là où il est publié. Une combinaison non publiée n’est pas devinée :
+l’écran la nomme. La maladie et le temps partiel thérapeutique ne s’empilent
+jamais, la première contenant le second.
+
+**Motifs et prescripteurs** (`arrets/MotifsSection.tsx`, `arrets/motifs.ts`,
+`backend/app/arrets_damir.py`) : les IJ dans Open DAMIR, depuis
+`data/cube_arrets.parquet` (optionnel, fabriqué par `Cube/construire_cube.py`).
+Dix lectures, tout s’y croise. Filtres propres à la section : le champ diffère
+de celui du Panorama. Écrit et testé sur un cube factice le 24/11/2026 ; **à
+contrôler sur le vrai cube à son arrivée**, temps de réponse compris.
 
 ### 10.6 Croisements — `pages/CorrelationsPage.tsx` + `correlations/GuidedPanel.tsx`
 

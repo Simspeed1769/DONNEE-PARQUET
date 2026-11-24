@@ -144,6 +144,8 @@ def xlsx_response(spec: ExportSpec) -> StreamingResponse:
             cell = WriteOnlyCell(sheet, value=row.get(column["key"]))
             if column["kind"] in ("money", "quantity"):
                 cell.number_format = "#,##0"
+            elif column["kind"] == "decimal":
+                cell.number_format = "#,##0.00"
             elif column["kind"] == "percent":
                 cell.number_format = spec.percent_format
             cells.append(cell)

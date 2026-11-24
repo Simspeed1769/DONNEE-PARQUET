@@ -19,6 +19,8 @@ coverage/
 # sources en quelques minutes.
 data/cube_damir_compact.parquet
 data/cube_reglement.parquet
+data/cube_arrets.parquet
+data/nouveaux/
 data/.cache/
 
 # Chantier de reconstruction du cube (tools/build_cube_damir.py) : parts
@@ -72,3 +74,7 @@ data/cube_damir_ancien.parquet
 
 # Fichiers verrous d'Office, créés tant qu'un document est ouvert
 ~$*
+
+# Export OneNote des mails de cadrage (chantiers DAMIR) : correspondance
+# interne, à garder sur le poste dans `docs/sources/`, jamais au dépôt.
+*.one

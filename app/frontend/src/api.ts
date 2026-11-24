@@ -1,4 +1,5 @@
 import type {
+  ArretsExtractionRequest,
   Reliability,
   ExtractionPreview,
   ExtractionRequest,
@@ -20,6 +21,7 @@ import type {
   PopulationOverview,
 } from "./types";
 import type { ArretsMetadata, ArretsOverview } from "./arrets/model";
+import type { IjMetadata, IjOverview } from "./arrets/motifs";
 import type { ExploreResponse } from "./explore/model";
 import type { PanoramaResponse } from "./panorama/model";
 import type { PivotResponse } from "./pivot/model";
@@ -367,6 +369,44 @@ export function getArretsOverview(
   signal?: AbortSignal,
 ): Promise<ArretsOverview> {
   return post<ArretsOverview>("/api/arrets/overview", payload, signal);
+}
+
+/** Le cube des arrêts DAMIR est optionnel : le serveur répond alors
+ *  `available: false`, et la section n'est pas offerte. */
+export function getIjMetadata(signal?: AbortSignal): Promise<IjMetadata | { available: false }> {
+  return request<IjMetadata | { available: false }>("/api/arrets/damir/meta", signal);
+}
+
+export function getIjOverview(
+  payload: { risk: string; stage: string; basis: string; motive_group: string; sex: number | null; age: number | null },
+  signal?: AbortSignal,
+): Promise<IjOverview> {
+  return post<IjOverview>("/api/arrets/damir/overview", payload, signal);
+}
+
+export function getArretsExtractionPreview(payload: ArretsExtractionRequest, signal?: AbortSignal): Promise<ExtractionPreview> {
+  return post<ExtractionPreview>("/api/arrets/extraction/preview", payload, signal);
+}
+
+export async function downloadArretsExtraction(format: "csv" | "xlsx", payload: ArretsExtractionRequest): Promise<void> {
+  const response = await fetch(`/api/arrets/extraction.${format}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new Error(data?.detail ?? "L’export Arrêts de travail n’a pas pu être généré.");
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `arrets_de_travail_extraction.${format}`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
 }
 
 export function getMortalityMetadata(signal?: AbortSignal): Promise<MortalityMetadata> {

@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
-import { downloadCspExtraction, downloadExtraction, downloadMortalityExtraction, downloadPathologyExtraction, downloadPopulationExtraction, getCspExtractionPreview, getCspMetadata, getExtractionPreview, getMortalityExtractionPreview, getMortalityMetadata, getPathologyExtractionPreview, getPathologyMetadata, getPopulationExtractionPreview, getPopulationMetadata } from "../api";
+import { downloadArretsExtraction, getArretsExtractionPreview, getArretsMetadata, downloadCspExtraction, downloadExtraction, downloadMortalityExtraction, downloadPathologyExtraction, downloadPopulationExtraction, getCspExtractionPreview, getCspMetadata, getExtractionPreview, getMortalityExtractionPreview, getMortalityMetadata, getPathologyExtractionPreview, getPathologyMetadata, getPopulationExtractionPreview, getPopulationMetadata } from "../api";
 import { AdvancedFilterPanel } from "../components/AdvancedFilterPanel";
 import { InfoHint } from "../components/InfoHint";
 import { PageHero } from "../components/PageHero";
 import { SearchableCauseSelect } from "../components/SearchableCauseSelect";
-import type { CspExtractionRequest, CspMetadata, ExtractionPreview, ExtractionRequest, Metadata, MortalityExtractionRequest, MortalityMetadata, PathologyExtractionRequest, PathologyMetadata, PopulationExtractionRequest, PopulationMetadata } from "../types";
+import type { ArretsMetadata } from "../arrets/model";
+import type { ArretsExtractionRequest, CspExtractionRequest, CspMetadata, ExtractionPreview, ExtractionRequest, Metadata, MortalityExtractionRequest, MortalityMetadata, PathologyExtractionRequest, PathologyMetadata, PopulationExtractionRequest, PopulationMetadata } from "../types";
 import { filtersFromSearch, writeFilters } from "../utils";
 
-type ExtractionSource = "damir" | "pathologies" | "csp" | "mortality" | "population";
+type ExtractionSource = "damir" | "pathologies" | "csp" | "mortality" | "population" | "arrets";
+/** Les sources qu’une adresse peut désigner ; DAMIR est celle par défaut. */
+const ADDRESSABLE: ExtractionSource[] = ["pathologies", "csp", "mortality", "population", "arrets"];
 type Props = {
   metadata: Metadata;
   routeVersion: number;
@@ -25,6 +28,7 @@ const SOURCES: Array<{ key: ExtractionSource; label: string; hint: string }> = [
   { key: "pathologies", label: "Pathologies", hint: "Effectifs et prévalence" },
   { key: "csp", label: "CSP", hint: "Actifs par catégorie" },
   { key: "mortality", label: "Mortalité", hint: "Décès publiés par cause" },
+  { key: "arrets", label: "Arrêts de travail", hint: "Indemnités journalières" },
   { key: "population", label: "Population", hint: "Habitants au 1er janvier" },
 ];
 
@@ -35,6 +39,7 @@ function formatCell(value: string | number | null, kind: string): string {
   if (typeof value !== "number") return String(value);
   if (kind === "money") return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(value);
   if (kind === "percent") return `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(value)} %`;
+  if (kind === "decimal") return new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
   if (kind === "quantity") return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(value);
   return String(value);
 }
@@ -42,7 +47,7 @@ function formatCell(value: string | number | null, kind: string): string {
 export function ExtractionPage({ metadata, routeVersion, onSourceChange, onOpenMethodology }: Props) {
   const initialParams = useMemo(() => new URLSearchParams(window.location.search), [routeVersion]);
   const requestedSource = initialParams.get("source");
-  const [source, setSource] = useState<ExtractionSource>(requestedSource === "pathologies" || requestedSource === "csp" || requestedSource === "mortality" || requestedSource === "population" ? requestedSource : "damir");
+  const [source, setSource] = useState<ExtractionSource>(ADDRESSABLE.find((item) => item === requestedSource) ?? "damir");
   const [filters, setFilters] = useState(() => filtersFromSearch(metadata, initialParams));
   const [dimensions, setDimensions] = useState(() => initialParams.get("dimensions")?.split(",").filter(Boolean) ?? ["year", "sex", "region"]);
   const [measures, setMeasures] = useState(() => initialParams.get("measures")?.split(",").filter(Boolean) ?? ["reimbursed"]);
@@ -79,6 +84,24 @@ export function ExtractionPage({ metadata, routeVersion, onSourceChange, onOpenM
   const [mortalityEndYear, setMortalityEndYear] = useState(Number(initialParams.get("end_year")) || 2024);
   const [mortalityDimensions, setMortalityDimensions] = useState<string[]>(requestedSource === "mortality" ? initialParams.get("dimensions")?.split(",").filter(Boolean) ?? ["year", "cause", "population"] : ["year", "cause", "population"]);
   const [mortalityMeasures, setMortalityMeasures] = useState<string[]>(requestedSource === "mortality" ? initialParams.get("measures")?.split(",").filter(Boolean) ?? ["deaths", "share"] : ["deaths", "share"]);
+
+  const [arretsMetadata, setArretsMetadata] = useState<ArretsMetadata | null>(null);
+  const [arretsRisk, setArretsRisk] = useState(requestedSource === "arrets" ? initialParams.get("risk") ?? "maladie" : "maladie");
+  const [arretsPopulation, setArretsPopulation] = useState(requestedSource === "arrets" ? initialParams.get("population") ?? "ensemble" : "ensemble");
+  const [arretsAxis, setArretsAxis] = useState(requestedSource === "arrets" ? initialParams.get("axis") ?? "duree" : "duree");
+  const [arretsStartYear, setArretsStartYear] = useState(requestedSource === "arrets" ? Number(initialParams.get("start_year")) || 2011 : 2011);
+  const [arretsEndYear, setArretsEndYear] = useState(requestedSource === "arrets" ? Number(initialParams.get("end_year")) || 2024 : 2024);
+  const [arretsMeasures, setArretsMeasures] = useState<string[]>(requestedSource === "arrets" ? initialParams.get("measures")?.split(",").filter(Boolean) ?? ["arrets", "jours", "montant"] : ["arrets", "jours", "montant"]);
+
+  const arretsRequest = useMemo<ArretsExtractionRequest>(() => ({
+    risk: arretsRisk,
+    population: arretsPopulation,
+    axis: arretsAxis,
+    start_year: arretsStartYear,
+    end_year: arretsEndYear,
+    measures: arretsMeasures,
+    limit: 500,
+  }), [arretsRisk, arretsPopulation, arretsAxis, arretsStartYear, arretsEndYear, arretsMeasures]);
 
   const damirRequest = useMemo<ExtractionRequest>(() => ({
     ...filters,
@@ -193,6 +216,42 @@ export function ExtractionPage({ metadata, routeVersion, onSourceChange, onOpenM
       .catch(() => null);
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getArretsMetadata(controller.signal).then(setArretsMetadata).catch(() => null);
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (source !== "arrets") return;
+    const params = new URLSearchParams({
+      page: "extraction", source: "arrets", risk: arretsRisk, population: arretsPopulation, axis: arretsAxis,
+      start_year: String(arretsStartYear), end_year: String(arretsEndYear), measures: arretsMeasures.join(","),
+    });
+    window.history.replaceState(null, "", `${window.location.pathname}?${params.toString()}`);
+    if (!arretsMeasures.length || arretsStartYear > arretsEndYear) {
+      setPreview(null);
+      setLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    let active = true;
+    setLoading(true);
+    const timer = window.setTimeout(() => {
+      setError(null);
+      getArretsExtractionPreview(arretsRequest, controller.signal)
+        .then((next) => { if (active) setPreview(next); })
+        .catch((reason: Error) => { if (active && reason.name !== "AbortError") setError(reason.message); })
+        .finally(() => { if (active) setLoading(false); });
+    }, 250);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source, arretsRequest]);
 
   useEffect(() => {
     if (source !== "damir") return;
@@ -389,6 +448,7 @@ export function ExtractionPage({ metadata, routeVersion, onSourceChange, onOpenM
     if (source === "csp" && (!cspDimensions.length || !cspMeasures.length || !cspCode)) return;
     if (source === "mortality" && (!mortalityDimensions.length || !mortalityMeasures.length)) return;
     if (source === "population" && (!populationDimensions.length || !populationMeasures.length)) return;
+    if (source === "arrets" && !arretsMeasures.length) return;
     setExporting(format);
     setError(null);
     try {
@@ -396,6 +456,7 @@ export function ExtractionPage({ metadata, routeVersion, onSourceChange, onOpenM
       else if (source === "pathologies") await downloadPathologyExtraction(format, pathologyRequest);
       else if (source === "csp") await downloadCspExtraction(format, cspRequest);
       else if (source === "population") await downloadPopulationExtraction(format, populationRequest);
+      else if (source === "arrets") await downloadArretsExtraction(format, arretsRequest);
       else await downloadMortalityExtraction(format, mortalityRequest);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "L’export n’a pas pu être généré.");
@@ -464,6 +525,11 @@ export function ExtractionPage({ metadata, routeVersion, onSourceChange, onOpenM
       caveat: "L’export porte les décès publiés, jamais un taux : le CépiDc ne publie pas de "
         + "population exposée. Les Croisements, eux, rapportent ces décès à la population résidente Insee.",
     },
+    arrets: {
+      caveatTitle: "Un axe à la fois",
+      caveat: "Régime général hors indépendants. La source ne croise pas durée, âge, territoire et secteur ; "
+        + "les personnes ne s’additionnent pas, sauf par âge. La maladie contient déjà le temps partiel thérapeutique.",
+    },
     population: {
       caveatTitle: "Au 1er janvier",
       caveat: "Estimations Insee, rétropolées sur les 13 régions actuelles depuis 1975. Le total "
@@ -494,6 +560,13 @@ export function ExtractionPage({ metadata, routeVersion, onSourceChange, onOpenM
       <label><span>Tranche d’âge</span><select value={populationAge} onChange={(event) => setPopulationAge(event.target.value)}><option value="__all__">Toutes les tranches</option>{populationMetadata?.ages.filter((item) => item.code !== "tsage").map((item) => <option value={item.code} key={item.code}>{item.label}</option>)}</select></label>
       <label><span>Sexe</span><select value={populationSex} onChange={(event) => setPopulationSex(event.target.value)}><option value="__all__">Les deux</option><option value="femmes">Femmes</option><option value="hommes">Hommes</option></select></label>
       <div className="extraction-period"><span>Période</span><div><select aria-label="Première année" value={populationStartYear} onChange={(event) => setPopulationStartYear(Number(event.target.value))}>{populationMetadata?.years.map((item) => <option key={item}>{item}</option>)}</select><select aria-label="Dernière année" value={populationEndYear} onChange={(event) => setPopulationEndYear(Number(event.target.value))}>{populationMetadata?.years.map((item) => <option key={item}>{item}</option>)}</select></div></div>
+    </>
+  ) : source === "arrets" ? (
+    <>
+      <label><span>Risque</span><select value={arretsRisk} onChange={(event) => setArretsRisk(event.target.value)}><option value="__all__">Tous les risques</option>{arretsMetadata?.risks.map((item) => <option value={item.key} key={item.key}>{item.label}</option>)}</select></label>
+      <label><span>Découper selon</span><select value={arretsAxis} onChange={(event) => setArretsAxis(event.target.value)}>{arretsMetadata?.axes.map((item) => <option value={item.key} key={item.key}>{item.label}</option>)}</select></label>
+      <label><span>Population</span><select value={arretsPopulation} onChange={(event) => setArretsPopulation(event.target.value)}><option value="__all__">Toutes celles publiées</option>{arretsMetadata?.populations.map((item) => <option value={item.code} key={item.code}>{item.label}</option>)}</select></label>
+      <div className="extraction-period"><span>Période</span><div><select aria-label="Première année" value={arretsStartYear} onChange={(event) => setArretsStartYear(Number(event.target.value))}>{arretsMetadata?.years.map((item) => <option key={item}>{item}</option>)}</select><select aria-label="Dernière année" value={arretsEndYear} onChange={(event) => setArretsEndYear(Number(event.target.value))}>{arretsMetadata?.years.map((item) => <option key={item}>{item}</option>)}</select></div></div>
     </>
   ) : (
     <>
@@ -535,6 +608,10 @@ export function ExtractionPage({ metadata, routeVersion, onSourceChange, onOpenM
     </article>
   );
 
+  const ARRETS_DIMENSIONS = [
+    { key: "year", label: "Année" }, { key: "risk", label: "Risque" }, { key: "population", label: "Population" },
+    { key: "modality", label: arretsMetadata?.axes.find((item) => item.key === arretsAxis)?.label ?? "Modalité" },
+  ];
   const CSP_DIMENSIONS = [{ key: "year", label: "Année" }, { key: "region", label: "Région" }, { key: "age", label: "Tranche d’âge" }, { key: "sex", label: "Sexe" }];
   const CSP_MEASURES = [{ key: "effectif", label: "Effectif pondéré" }, { key: "population", label: "Actifs en emploi" }, { key: "share", label: "Part de la CSP" }];
 
@@ -572,6 +649,12 @@ export function ExtractionPage({ metadata, routeVersion, onSourceChange, onOpenM
             ? { disabled: selected, title: "Dimension nécessaire pour ce périmètre", suffix: " · requise" }
             : {};
         })
+    : source === "arrets"
+    ? builder("Une ligne par année, risque, population et modalité, plus le total publié.",
+        ARRETS_DIMENSIONS, ARRETS_DIMENSIONS.map((item) => item.key), () => undefined,
+        arretsMetadata?.measures ?? [], arretsMeasures, setArretsMeasures,
+        "Fixes : la source ne croise pas ses axes",
+        (kind) => (kind === "dimension" ? { disabled: true, title: "Colonne toujours présente" } : {}))
     : builder("Une ligne correspond à un millésime, une cause et un périmètre de population publiés.",
         mortalityMetadata?.dimensions ?? [], mortalityDimensions, setMortalityDimensions,
         mortalityMetadata?.measures ?? [], mortalityMeasures, setMortalityMeasures,

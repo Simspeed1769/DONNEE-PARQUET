@@ -75,7 +75,11 @@ class PageErrorBoundary extends Component<{ children: ReactNode }, { message: st
 }
 
 type IconName = "explore" | "map" | "chart" | "grid" | "download" | "book" | "panel" | "link";
-type ExtractionSource = "damir" | "pathologies" | "csp" | "mortality" | "population";
+type ExtractionSource = "damir" | "pathologies" | "csp" | "mortality" | "population" | "arrets";
+
+function extractionSourceOf(value: string | null): ExtractionSource {
+  return (["pathologies", "csp", "mortality", "population", "arrets"] as const).find((item) => item === value) ?? "damir";
+}
 
 function Icon({ name }: { name: IconName }) {
   const paths: Record<IconName, React.ReactNode> = {
@@ -114,7 +118,7 @@ function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.localStorage.getItem("damir-sidebar-collapsed") === "1");
   const [extractionSource, setExtractionSource] = useState<ExtractionSource>(() => {
     const value = new URLSearchParams(window.location.search).get("source");
-    return value === "pathologies" || value === "csp" || value === "mortality" || value === "population" ? value : "damir";
+    return extractionSourceOf(value);
   });
 
   useEffect(() => {
@@ -129,7 +133,7 @@ function App() {
     const onPopState = () => {
       setPage(pageFromLocation());
       const value = new URLSearchParams(window.location.search).get("source");
-      setExtractionSource(value === "pathologies" || value === "csp" || value === "mortality" || value === "population" ? value : "damir");
+      setExtractionSource(extractionSourceOf(value));
       setRouteVersion((value) => value + 1);
     };
     window.addEventListener("popstate", onPopState);
@@ -159,7 +163,7 @@ function App() {
       setPage(nextPage);
       if (nextPage === "extraction") {
         const source = params.get("source");
-        setExtractionSource(source === "pathologies" || source === "csp" || source === "mortality" || source === "population" ? source : "damir");
+        setExtractionSource(extractionSourceOf(source));
       }
       setRouteVersion((value) => value + 1);
     };
@@ -177,7 +181,7 @@ function App() {
     if (page === "csp" || (page === "extraction" && extractionSource === "csp")) return "Recensement Insee · 2015–2023";
     if (page === "mortality" || (page === "extraction" && extractionSource === "mortality")) return "CépiDc · 2015–2024";
     if (page === "population" || (page === "extraction" && extractionSource === "population")) return "Estimations Insee · 1975–2026";
-    if (page === "arrets") return "Ameli · 2009–2024";
+    if (page === "arrets" || (page === "extraction" && extractionSource === "arrets")) return "Ameli · 2009–2024";
     if (page === "damir") return "Open DAMIR";
     if (page === "correlations") return "Croisements entre sources";
     if (page === "pivot") return "Croisé dynamique";
@@ -198,7 +202,7 @@ function App() {
     if (page === "csp" || (page === "extraction" && extractionSource === "csp")) return "CSP";
     if (page === "mortality" || (page === "extraction" && extractionSource === "mortality")) return "Mortalité";
     if (page === "population" || (page === "extraction" && extractionSource === "population")) return "Population";
-    if (page === "arrets") return "Arrêts de travail";
+    if (page === "arrets" || (page === "extraction" && extractionSource === "arrets")) return "Arrêts de travail";
     if (page === "damir") return "DAMIR";
     if (page === "correlations") return "Croisements";
     if (page === "pivot") return "Tableau";
@@ -268,12 +272,12 @@ function App() {
         </header>
         {error ? <div className="content-wrap"><div className="error-banner"><strong>Impossible de démarrer DAMIR Studio</strong><span>{error}</span></div></div> : null}
         {!metadata ? <Loader /> : <PageErrorBoundary key={`${page}-${routeVersion}`}><Suspense fallback={<Loader />}>
-          {page === "damir" ? <DamirPage key={`damir-${routeVersion}`} metadata={metadata} routeVersion={routeVersion} onOpenExtraction={(params) => navigate("extraction", params)} onOpenMethodology={() => ouvrirReferentiel("mesures")} /> : null}
+          {page === "damir" ? <DamirPage key={`damir-${routeVersion}`} metadata={metadata} routeVersion={routeVersion} onOpenArrets={() => navigate("arrets")} onOpenExtraction={(params) => navigate("extraction", params)} onOpenMethodology={() => ouvrirReferentiel("mesures")} /> : null}
           {page === "pathologies" ? <PathologyPage key={`pathologies-${routeVersion}`} routeVersion={routeVersion} onOpenExtraction={(params) => navigate("extraction", params)} onOpenMethodology={() => ouvrirReferentiel("sources")} /> : null}
           {page === "csp" ? <CspPage key={`csp-${routeVersion}`} routeVersion={routeVersion} onOpenExtraction={(params) => navigate("extraction", params)} onOpenMethodology={() => ouvrirReferentiel("sources")} /> : null}
           {page === "mortality" ? <MortalityPage key={`mortality-${routeVersion}`} routeVersion={routeVersion} onOpenExtraction={(params) => navigate("extraction", params)} onOpenMethodology={() => ouvrirReferentiel("sources")} /> : null}
           {page === "population" ? <PopulationPage key={`population-${routeVersion}`} routeVersion={routeVersion} onOpenExtraction={(params) => navigate("extraction", params)} onOpenMethodology={() => ouvrirReferentiel("sources")} /> : null}
-          {page === "arrets" ? <ArretsPage key={`arrets-${routeVersion}`} routeVersion={routeVersion} onOpenMethodology={() => ouvrirReferentiel("sources")} /> : null}
+          {page === "arrets" ? <ArretsPage key={`arrets-${routeVersion}`} routeVersion={routeVersion} onOpenExtraction={(params) => navigate("extraction", params)} onOpenDamir={(params) => navigate("damir", params)} onOpenMethodology={() => ouvrirReferentiel("sources")} /> : null}
           {page === "correlations" ? <CorrelationsPage key={`correlations-${routeVersion}`} onOpenMethodology={() => ouvrirReferentiel("sources")} /> : null}
           {page === "pivot" ? <PivotPage key={`pivot-${routeVersion}`} metadata={metadata} routeVersion={routeVersion} onOpenExtraction={(params) => navigate("extraction", params)} onOpenMethodology={() => ouvrirReferentiel("mesures")} /> : null}
           {page === "extraction" ? <ExtractionPage key={`extraction-${routeVersion}`} metadata={metadata} routeVersion={routeVersion} onSourceChange={setExtractionSource} onOpenMethodology={() => ouvrirReferentiel("mesures")} /> : null}

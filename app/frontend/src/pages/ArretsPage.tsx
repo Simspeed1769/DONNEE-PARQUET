@@ -6,13 +6,16 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { getArretsMetadata, getArretsOverview } from "../api";
+import { getArretsMetadata, getArretsOverview, getIjMetadata } from "../api";
 import { ChartShell } from "../components/ChartShell";
 import { ChoiceSelect } from "../components/ChoiceSelect";
 import { PageHero } from "../components/PageHero";
 import { useFrenchMap } from "../charts/frenchMap";
 import { paletteParams, readPalette } from "../charts/palette";
 import { useChartTokens } from "../charts/tokens";
+import { CompareSection } from "../arrets/CompareSection";
+import { MotifsSection } from "../arrets/MotifsSection";
+import type { IjMetadata } from "../arrets/motifs";
 import {
   ALL_READINGS,
   arretsHighlights,
@@ -27,9 +30,23 @@ import {
 type Props = {
   routeVersion: number;
   onOpenMethodology: () => void;
+  onOpenExtraction: (params: URLSearchParams) => void;
+  onOpenDamir: (params: URLSearchParams) => void;
 };
 
-export function ArretsPage({ routeVersion, onOpenMethodology }: Props) {
+type Section = "panorama" | "compare" | "motifs";
+
+const SECTIONS: Array<{ key: Section; label: string; hint: string }> = [
+  { key: "panorama", label: "Panorama", hint: "Durée, personnes, territoire, secteur" },
+  { key: "compare", label: "Comparer", hint: "Plusieurs modalités en regard" },
+  { key: "motifs", label: "Motifs et prescripteurs", hint: "Les IJ vues par DAMIR" },
+];
+
+/** L'axe à extraire suit la forme : le classement des départements n'est pas
+ *  celui des régions. */
+const territoryAxis = (form: string) => (form === "rank_department" ? "departement" : "region");
+
+export function ArretsPage({ routeVersion, onOpenMethodology, onOpenExtraction, onOpenDamir }: Props) {
   const params = useMemo(() => new URLSearchParams(window.location.search), [routeVersion]);
   const tokens = useChartTokens();
   const { ready: mapReady, error: mapError } = useFrenchMap();
@@ -39,6 +56,12 @@ export function ArretsPage({ routeVersion, onOpenMethodology }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [section, setSection] = useState<Section>(() => {
+    const raw = params.get("section");
+    return SECTIONS.some((item) => item.key === raw) ? raw as Section : "panorama";
+  });
+  // Le cube DAMIR des arrêts est optionnel ; sans lui, l'onglet n'existe pas.
+  const [ijMetadata, setIjMetadata] = useState<IjMetadata | null>(null);
   const [risk, setRisk] = useState(params.get("risk") ?? "maladie");
   const [population, setPopulation] = useState(params.get("population") ?? "ensemble");
   const [measure, setMeasure] = useState<ArretsChoice>((params.get("measure") ?? "montant") as ArretsChoice);
@@ -74,6 +97,16 @@ export function ArretsPage({ routeVersion, onOpenMethodology }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    getIjMetadata(controller.signal)
+      .then((next) => { if (next.available) setIjMetadata(next); })
+      .catch(() => null);
+    return () => controller.abort();
+  }, []);
+  const sections = SECTIONS.filter((item) => item.key !== "motifs" || ijMetadata);
+  const activeSection = sections.some((item) => item.key === section) ? section : "panorama";
+
   const riskInfo = metadata?.risks.find((item) => item.key === risk);
   const populations = riskInfo?.populations ?? [];
   // Le sexe n'est publié que pour la maladie : en changeant de risque, une
@@ -102,13 +135,13 @@ export function ArretsPage({ routeVersion, onOpenMethodology }: Props) {
     if (!metadata || !year) return;
     const next = new URLSearchParams(window.location.search);
     Object.entries({
-      page: "arrets", risk, population: activePopulation, measure, year: String(year), view: activeReading,
+      page: "arrets", section: activeSection, risk, population: activePopulation, measure, year: String(year), view: activeReading,
       ...paletteParams(readPalette()),
     }).forEach(([key, value]) => next.set(key, value));
     Object.entries(forms).forEach(([key, value]) => { if (value) next.set(`form_${key}`, value); });
     if (readPalette() !== "blue") next.delete("palette");
     window.history.replaceState(null, "", `${window.location.pathname}?${next.toString()}`);
-  }, [metadata, risk, activePopulation, measure, year, activeReading, forms]);
+  }, [metadata, activeSection, risk, activePopulation, measure, year, activeReading, forms]);
 
   const input = useMemo(
     () => (metadata ? { metadata, overview, measure, year, mapReady, mapError, forms } : null),
@@ -146,13 +179,35 @@ export function ArretsPage({ routeVersion, onOpenMethodology }: Props) {
         action={<button type="button" className="method-link" onClick={onOpenMethodology}>Données &amp; méthode →</button>}
       />
 
+      <nav className="damir-sections" role="tablist" aria-label="Sections Arrêts de travail">
+        {sections.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            role="tab"
+            aria-selected={activeSection === item.key}
+            className={activeSection === item.key ? "active" : ""}
+            onClick={() => setSection(item.key)}
+          >
+            <strong>{item.label}</strong>
+            <small>{item.hint}</small>
+          </button>
+        ))}
+      </nav>
+
+      {activeSection === "motifs" && ijMetadata ? (
+        <MotifsSection metadata={ijMetadata} routeVersion={routeVersion} onOpenDamir={onOpenDamir} />
+      ) : null}
+
+      {activeSection !== "motifs" ? <>
       <section className="panel mortality-context">
-        <div className={`scope-bar-row arrets-filter-row ${populations.length > 1 ? "" : "arrets-filter-row-short"}`}>
+        <div className={`scope-bar-row arrets-filter-row ${populations.length > 1 && activeSection === "panorama" ? "" : "arrets-filter-row-short"}`}>
           <div className="scope-bar-field"><span>Risque</span>
             <ChoiceSelect label="Risque" value={risk} onChange={setRisk}
               options={metadata.risks.map((item) => ({ value: item.key, label: item.label }))} />
           </div>
-          {populations.length > 1 ? (
+          {/* Dans Comparer, la population se règle série par série. */}
+          {populations.length > 1 && activeSection === "panorama" ? (
             <div className="scope-bar-field"><span>Population</span>
               <ChoiceSelect label="Population" value={activePopulation} onChange={setPopulation}
                 options={metadata.populations.filter((item) => populations.includes(item.code))
@@ -172,7 +227,12 @@ export function ArretsPage({ routeVersion, onOpenMethodology }: Props) {
 
       {error ? <div className="analysis-error"><strong>Les arrêts de travail n’ont pas pu être lus</strong><span>{error}</span></div> : null}
 
-      {current && input ? (
+      {activeSection === "compare" ? (
+        <CompareSection metadata={metadata} risk={risk} measure={measure} year={year}
+          routeVersion={routeVersion} onOpenExtraction={onOpenExtraction} />
+      ) : null}
+
+      {activeSection === "panorama" && current && input ? (
         <ChartShell
           kicker={riskInfo?.label}
           scopeLine={`${populationLabel} · ${year} · régime général hors indépendants`}
@@ -198,9 +258,17 @@ export function ArretsPage({ routeVersion, onOpenMethodology }: Props) {
           sourceLine={sourceLine}
           filenamePrefix="arrets_de_travail"
           scope={scope}
+          onExtract={() => onOpenExtraction(new URLSearchParams({
+            source: "arrets", risk, population: activePopulation,
+            axis: ({ duration: "duree", territory: territoryAxis(current.form), sector: "naf" } as Record<string, string>)[activeReading] ?? "age",
+          }))}
           className="mortality-stage"
         />
       ) : null}
+      <p className="damir-note arrets-crosslink">
+        Motifs d’exonération, tous régimes et 2025 : <button type="button" onClick={() => onOpenDamir(new URLSearchParams({ section: "panorama", grand_post: "Indemnités Journalières" }))}>les indemnités journalières dans DAMIR →</button>
+      </p>
+      </> : null}
 
       <footer className="pathology-footer csp-footer"><span>{sourceLine}</span></footer>
     </div>

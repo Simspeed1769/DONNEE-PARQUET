@@ -1703,3 +1703,17 @@ Suite immédiate de la phase précédente : la comparaison public / privé deman
   (motifs et prescripteurs, depuis `cube_arrets`).
 - **Tests** : `test_arrets.py`, 7 tests ; 117 verts au total, build vert, écran
   relu en clair et en sombre.
+
+## Arrêts de travail · étapes 2 et 3 — Comparer, extraire, motifs (24/11/2026)
+
+- **Fait** : Comparer (six axes, huit séries, risque et sexe par série, reste du
+  périmètre), source Arrêts de travail dans Extraire (CSV et Excel), renvois
+  croisés avec DAMIR sur les indemnités journalières. Section Motifs et
+  prescripteurs, offerte seulement si `data/cube_arrets.parquet` est là.
+- **Décision** : les deux étapes enchaînées à la demande de l'utilisateur.
+- **Décision** : dans Extraire, les dimensions sont fixes — la source ne croise
+  pas ses axes, en ôter une n'aurait pas de sens — et la ligne de total publié
+  est gardée, les personnes ne s'additionnant pas.
+- **À contrôler** : l'étape 3 sur le vrai cube (libellés rencontrés, part
+  d'inconnu, temps de réponse). Testée sur un cube factice.
+- **Tests** : `test_arrets.py` (12), `test_arrets_damir.py` (7).

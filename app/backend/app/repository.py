@@ -78,6 +78,10 @@ MORTALITY_PATH = Path(MORTALITY_DATA_ENV).resolve() if MORTALITY_DATA_ENV else (
 ARRETS_PATH = Path(os.environ.get(
     "ARRETS_DATA_PATH", DATA_DIR / "arrets" / "arrets.parquet"
 )).resolve()
+# Le cube des arrêts de travail, fabriqué par `Cube/construire_cube.py` sur le
+# poste qui porte les fichiers bruts. Optionnel : sans lui, la section « Motifs
+# et prescripteurs » n'est pas offerte.
+IJ_DAMIR_PATH = Path(os.environ.get("IJ_DAMIR_DATA_PATH", DATA_DIR / "cube_arrets.parquet")).resolve()
 FRONTEND_DIST = WEBAPP_DIR / "frontend" / "dist"
 FRONTEND_ASSETS = FRONTEND_DIST / "assets"
 
@@ -249,6 +253,11 @@ class DamirRepository:
         if self.has_arrets:
             self._connection.execute(
                 f"CREATE VIEW arrets AS SELECT * FROM read_parquet('{_duckdb_path(ARRETS_PATH)}')"
+            )
+        self.has_ij_damir = IJ_DAMIR_PATH.exists()
+        if self.has_ij_damir:
+            self._connection.execute(
+                f"CREATE VIEW ij_damir AS SELECT * FROM read_parquet('{_duckdb_path(IJ_DAMIR_PATH)}')"
             )
         self.has_mortality = MORTALITY_PATH.exists()
         self.mortality_file_size = MORTALITY_PATH.stat().st_size if self.has_mortality else 0

@@ -20,7 +20,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Any, Protocol
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ArretsRepository(Protocol):
@@ -100,6 +100,16 @@ SEX_LIMIT = "Jusqu’en 2016, le sexe manque sur au plus 0,3 % des arrêts : fem
 class ArretsOverviewRequest(BaseModel):
     risk: str = "maladie"
     population: str = "ensemble"
+
+
+class ArretsExtractionRequest(BaseModel):
+    risk: str = "maladie"
+    population: str = "ensemble"
+    axis: str = "duree"
+    start_year: int = Field(default=2011, ge=2009, le=2100)
+    end_year: int = Field(default=2024, ge=2009, le=2100)
+    measures: list[str] = Field(default_factory=lambda: ["arrets", "jours", "montant"])
+    limit: int = Field(default=500, ge=1, le=5000)
 
 
 def _require_source(repo: ArretsRepository) -> None:
@@ -197,3 +207,78 @@ def arrets_overview(repo: ArretsRepository, payload: ArretsOverviewRequest) -> d
         "axes": axes,
         "sexes": sexes,
     }
+
+
+def arrets_extraction_columns(payload: ArretsExtractionRequest) -> list[dict[str, str]]:
+    # Un montant moyen et une durée moyenne perdent leur sens arrondis à l'unité.
+    kinds = {"montant_jour": "decimal", "duree_moyenne": "decimal"}
+    return [
+        {"key": "year", "label": "Année", "kind": "dimension"},
+        {"key": "risk", "label": "Risque", "kind": "dimension"},
+        {"key": "population", "label": "Population", "kind": "dimension"},
+        {"key": "modality", "label": AXES[payload.axis], "kind": "dimension"},
+        *({"key": key, "label": MEASURES[key]["label"], "kind": kinds.get(key, MEASURES[key]["kind"])}
+          for key in payload.measures),
+    ]
+
+
+def _validate_extraction(repo: ArretsRepository, payload: ArretsExtractionRequest) -> None:
+    metadata = arrets_metadata(repo)
+    if payload.axis not in AXES:
+        raise ValueError("L’axe demandé est inconnu.")
+    if not payload.measures:
+        raise ValueError("Choisissez au moins une mesure.")
+    if any(key not in MEASURES for key in payload.measures):
+        raise ValueError("Une mesure Arrêts de travail est inconnue.")
+    if payload.start_year > payload.end_year:
+        raise ValueError("La période sélectionnée est invalide.")
+    if payload.risk != "__all__" and payload.risk not in {item["key"] for item in metadata["risks"]}:
+        raise ValueError("Le risque sélectionné est inconnu.")
+    if payload.population != "__all__" and payload.population not in POPULATIONS:
+        raise ValueError("La population sélectionnée est inconnue.")
+
+
+def arrets_extraction_rows(repo: ArretsRepository, payload: ArretsExtractionRequest) -> list[dict[str, Any]]:
+    """Les cellules publiées, total compris.
+
+    Le total est une ligne à part entière, nommée : pour les personnes, il ne se
+    recalcule pas par somme.
+    """
+    _require_source(repo)
+    _validate_extraction(repo, payload)
+    clauses = ["axe = ?", "annee BETWEEN ? AND ?"]
+    params: list[Any] = [payload.axis, payload.start_year, payload.end_year]
+    for column, value in (("risque", payload.risk), ("population", payload.population)):
+        if value != "__all__":
+            clauses.append(f"{column} = ?")
+            params.append(value)
+    rows = repo.query(
+        f"""SELECT annee AS year, risque AS risk, population,
+                   CASE WHEN est_total THEN 'Ensemble (total publié)' ELSE libelle END AS modality,
+                   {', '.join(payload.measures)}
+            FROM arrets WHERE {' AND '.join(clauses)}
+            ORDER BY annee, risque, population, ordre""",
+        params,
+    )
+    for row in rows:
+        row["risk"] = RISKS.get(str(row["risk"]), str(row["risk"]))
+        row["population"] = POPULATIONS.get(str(row["population"]), str(row["population"]))
+    return rows
+
+
+def arrets_extraction_preview(repo: ArretsRepository, payload: ArretsExtractionRequest) -> dict[str, Any]:
+    rows = arrets_extraction_rows(repo, payload)
+    return {
+        "columns": arrets_extraction_columns(payload),
+        "rows": rows[:payload.limit],
+        "total_rows": len(rows),
+        "limited": len(rows) > payload.limit,
+    }
+
+
+def arrets_limits(repo: ArretsRepository, risk: str) -> list[str]:
+    """Les réserves à joindre à un export : communes, puis celles du risque."""
+    metadata = arrets_metadata(repo)
+    return [*metadata["limitations"],
+            *(limit for item in metadata["risks"] if risk in ("__all__", item["key"])
+              for limit in item["limitations"])]

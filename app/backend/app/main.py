@@ -54,7 +54,21 @@ from .pathologies import (
     pathology_metadata,
     pathology_overview,
 )
-from .arrets import ArretsOverviewRequest, arrets_metadata, arrets_overview
+from .arrets import (
+    AXES as ARRETS_AXES,
+    MEASURES as ARRETS_MEASURES,
+    POPULATIONS as ARRETS_POPULATIONS,
+    RISKS as ARRETS_RISKS,
+    ArretsExtractionRequest,
+    ArretsOverviewRequest,
+    arrets_extraction_columns,
+    arrets_extraction_preview,
+    arrets_extraction_rows,
+    arrets_limits,
+    arrets_metadata,
+    arrets_overview,
+)
+from .arrets_damir import IjOverviewRequest, ij_metadata, ij_overview
 from .mortality import (
     MORTALITY_DIMENSIONS,
     MORTALITY_GROUPS,
@@ -506,6 +520,68 @@ def arrets_overview_view(payload: ArretsOverviewRequest) -> dict[str, Any]:
         return arrets_overview(repository, payload)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/api/arrets/damir/meta")
+def ij_metadata_view() -> dict[str, Any]:
+    # Une section absente n'est pas une erreur : l'écran demande, le serveur
+    # répond « non », et rien ne s'affiche en rouge.
+    if not repository.has_ij_damir:
+        return {"available": False}
+    return ij_metadata(repository)
+
+
+@app.post("/api/arrets/damir/overview")
+def ij_overview_view(payload: IjOverviewRequest) -> dict[str, Any]:
+    try:
+        return ij_overview(repository, payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/arrets/extraction/preview")
+def arrets_extraction_preview_view(payload: ArretsExtractionRequest) -> dict[str, Any]:
+    try:
+        return arrets_extraction_preview(repository, payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+def _arrets_spec(payload: ArretsExtractionRequest) -> ExportSpec:
+    try:
+        rows = arrets_extraction_rows(repository, payload)
+        columns = arrets_extraction_columns(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    metadata = arrets_metadata(repository)
+    return ExportSpec(
+        filename="arrets_de_travail_extraction",
+        columns=columns,
+        rows=rows,
+        widths={"year": 12, "risk": 44, "population": 20, "modality": 44},
+        metadata=[
+            *metadata_header(metadata["source"]),
+            ["Champ", metadata["scope"]],
+            ["Période", f"{payload.start_year}–{payload.end_year}"],
+            ["Risque", ARRETS_RISKS.get(payload.risk, "Tous les risques publiés")],
+            ["Population", ARRETS_POPULATIONS.get(payload.population, "Toutes les populations publiées")],
+            ["Axe", ARRETS_AXES[payload.axis]],
+            ["Mesures", ", ".join(ARRETS_MEASURES[key]["label"] for key in payload.measures)],
+            ["Total publié", "La ligne « Ensemble » vient de la source. Les personnes ne s’additionnent pas d’une modalité à l’autre, sauf par âge."],
+            *(["Réserve", limit] for limit in arrets_limits(repository, payload.risk)),
+            ["Valeurs absentes", "Une cellule non publiée reste vide et n’est jamais remplacée par zéro."],
+        ],
+    )
+
+
+@app.post("/api/arrets/extraction.csv")
+def arrets_extraction_csv(payload: ArretsExtractionRequest) -> StreamingResponse:
+    return csv_response(_arrets_spec(payload))
+
+
+@app.post("/api/arrets/extraction.xlsx")
+def arrets_extraction_xlsx(payload: ArretsExtractionRequest) -> StreamingResponse:
+    return xlsx_response(_arrets_spec(payload))
 
 
 @app.get("/api/mortality/meta")

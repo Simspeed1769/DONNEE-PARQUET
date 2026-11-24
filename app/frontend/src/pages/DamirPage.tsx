@@ -46,6 +46,7 @@ type Props = {
   routeVersion: number;
   onOpenExtraction: (params: URLSearchParams) => void;
   onOpenMethodology: () => void;
+  onOpenArrets: () => void;
 };
 
 export type DamirSection = "panorama" | "compare";
@@ -61,7 +62,7 @@ function sectionFromParams(params: URLSearchParams): DamirSection {
   return SECTIONS.some((item) => item.key === raw) ? raw as DamirSection : "panorama";
 }
 
-export function DamirPage({ metadata, routeVersion, onOpenExtraction, onOpenMethodology }: Props) {
+export function DamirPage({ metadata, routeVersion, onOpenExtraction, onOpenMethodology, onOpenArrets }: Props) {
   const params = useMemo(() => normalizedParams(), [routeVersion]);
 
   const [section, setSection] = useState<DamirSection>(() => sectionFromParams(params));
@@ -174,6 +175,11 @@ export function DamirPage({ metadata, routeVersion, onOpenExtraction, onOpenMeth
             ))}
           </div>
         </div>
+      ) : null}
+      {filters.grand_post === "Indemnités Journalières" ? (
+        <p className="damir-note arrets-crosslink">
+          Durée des arrêts, nombre de personnes et secteur d’activité : <button type="button" onClick={onOpenArrets}>Arrêts de travail →</button>
+        </p>
       ) : null}
       {section === "panorama" && scoped ? <LiquidationPanel reliability={scoped} filters={filters} /> : null}
       {section === "panorama" && timeBasis === "care" ? <PanoramaSection {...shared} /> : null}

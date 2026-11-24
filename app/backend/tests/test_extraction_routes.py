@@ -55,6 +55,7 @@ PREVIEW_PATHS = {
     "/api/csp/extraction/preview",
     "/api/population/extraction/preview",
     "/api/mortality/extraction/preview",
+    "/api/arrets/extraction/preview",
 }
 
 

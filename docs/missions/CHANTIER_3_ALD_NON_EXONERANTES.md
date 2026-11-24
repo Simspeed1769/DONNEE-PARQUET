@@ -176,9 +176,10 @@ Calage : 10 885 M€ en 2024 contre 11 921 M€ dans DAMIR (6110 à 6118 et 6131
 assurance maladie, tous régimes), soit 91 % — 91 % aussi en 2023. Écart de
 champ cohérent avec l'agricole et les indépendants, non démontré.
 
-**Dans l'outil** : section « Arrêts de travail », étape 1 livrée le 24/11/2026
-(données et Panorama). Étape 2 : Comparer, extraction, renvois croisés avec
-DAMIR. Étape 3 : motifs et prescripteurs, depuis `cube_arrets`.
+**Dans l'outil** : section « Arrêts de travail », trois étapes livrées le
+24/11/2026 (Panorama ; Comparer, extraction, renvois croisés ; motifs et
+prescripteurs). La troisième s'affiche dès que `data/cube_arrets.parquet` est
+déposé, et reste à contrôler sur ce vrai cube.
 
 Deux étiquettes d'année (2016 et 2017) sont interverties dans les classeurs
 AT-MP d'ameli ; `tools/build_arrets.py` les remet et le journalise.
