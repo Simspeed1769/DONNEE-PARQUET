@@ -13,13 +13,15 @@ MOTIVES = {
     30: "Nature de prestation", 41: "ALD liste, sans rapport", 42: "ALD liste, en rapport",
     43: "ALD hors liste, sans rapport", 44: "ALD hors liste, en rapport",
     45: "Polypathologie, sans rapport", 46: "Polypathologie, en rapport",
-    47: "Article L324, non exonérant", 51: "Coefficient et acte en rapport",
+    47: "ALD non exonérante (article L. 324-1)", 51: "Coefficient et acte en rapport",
     54: "Stérilité, diagnostic et traitement", 55: "6e mois de grossesse",
     56: "Éducation spécialisée, sans rapport", 57: "Éducation spécialisée, en rapport",
     62: "Autre cas d’exonération", 63: "Hospitalisation de plus de 30 jours", 81: "Prévention",
     82: "Prévention, soins bucco-dentaires", 91: "Actes exonérants",
     92: "Soins en rapport avec un acte exonérant", 99: "Inconnu",
 }
+#: Le numéro devant : c'est lui que citent le descriptif et les études, et c'est lui qu'on cherche.
+MOTIVES = {code: f"{code} · {label}" for code, label in MOTIVES.items()}
 C2S = {0: "Non bénéficiaire de la C2S", 1: "Bénéficiaire de la C2S", 2: "Sans objet", 9: "Inconnu"}
 SPECIALTIES = {
     0: "Non renseignée", 1: "Médecine générale", 2: "Anesthésie-réanimation", 3: "Cardiologie",

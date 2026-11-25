@@ -178,7 +178,7 @@ BASES: dict[str, Base] = {
         "Indemnités journalières", "Motif, prescripteur, caisse, mois",
         ("exo", "psp_spe", "psp_cat", "dest", "org_reg", "asu_nat", "age", "sexe", "c2s", "qlt", "soi_moi"),
         "exo", ("Contient aussi les pensions d’invalidité : choisir le grand poste « Indemnités Journalières » pour les écarter.",
-                "L’ALD non exonérante (motif 47) n’est pas portée par les indemnités journalières.")),
+                "L’ALD non exonérante (motif 47) n’est presque jamais renseignée (0,10 M€ en 2024) : ce motif ne mesure pas les ALD non exonérantes.")),
 }
 
 COMMON_LIMITS = (

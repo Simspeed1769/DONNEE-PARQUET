@@ -95,7 +95,7 @@ DIMENSION_NOTES: dict[str, dict[str, str | None]] = {
                        "ALD, maternité, pension, acte exonérant…",
         "origin": "Colonne `exo` du cube (variable EXO_MTF).",
         "modalities_from": "motives",
-        "caution": "Le motif 47, « article L324 non exonérant », est presque vide : "
+        "caution": "Le motif 47, « ALD non exonérante », est presque vide : "
                    "l’ALD non exonérante ne se lit pas dans DAMIR.",
     },
     "c2s": {

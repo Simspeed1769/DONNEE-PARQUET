@@ -39,6 +39,14 @@
   la Cour égal à notre valeur de 2021.
 - **Reste** : l'écran « Simuler une réforme ».
 
+## Motifs numérotés, dentaire rechiffré (25/11/2026)
+
+- **Fait** : le numéro précède chaque motif d'exonération (« 47 · ALD non exonérante
+  (article L. 324-1) ») dans tous les écrans ; réserves mises à jour (0,10 M€ en
+  2024, et non 0 € sur décembre). `METADATA_SCHEMA` 7 → 8. 138 tests verts.
+- **Fait** : `tools/etude_dentaire_2026_809.py` et son classeur ; note Word et diapo
+  client dans `livrables/reformes_2027/`.
+
 ## v3 · Phase 1 — Transitions homogènes dans Panorama
 
 - **Fait** : hauteur de graphique constante **par lecture** et non plus par forme

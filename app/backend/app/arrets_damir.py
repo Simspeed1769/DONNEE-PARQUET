@@ -12,9 +12,9 @@ Source : `data/cube_arrets.parquet`, fabriqué par `Cube/construire_cube.py`.
 Trois choses à savoir avant de lire un chiffre :
 
 - **L'ALD non exonérante n'est pas isolable.** Son motif (47) existe dans la
-  nomenclature et n'est pas porté par les indemnités journalières : mesuré à
-  0 € sur décembre 2024. Le motif 30, « nature de prestation », recueille tous
-  les arrêts sans autre motif.
+  nomenclature mais n'est presque jamais renseigné : 0,10 M€ en 2024, 2,6 M€ au
+  plus (2020). Le motif 30, « nature de prestation », recueille les arrêts sans
+  autre motif.
 - **La région est celle de la caisse qui paie.** Celle du bénéficiaire manque
   sur neuf euros sur dix.
 - **Le prescripteur manque** sur près d'un tiers du montant. La modalité
@@ -68,7 +68,7 @@ FACETS: dict[str, tuple[str, str, dict[int, str], tuple[int, ...]]] = {
 
 LIMITATIONS = [
     "Open DAMIR, tous régimes : ces montants ne se comparent pas directement à ceux du Panorama, qui couvre le régime général hors indépendants.",
-    "L’ALD non exonérante (motif 47) n’est pas portée par les indemnités journalières (0 € mesuré sur décembre 2024) : elle ne peut pas être isolée. Le motif 30, « nature de prestation », recueille tous les arrêts sans autre motif.",
+    "L’ALD non exonérante (motif 47) n’est presque jamais renseignée (0,10 M€ sur toutes les indemnités journalières de 2024) : elle ne peut pas être isolée. Le motif 30, « nature de prestation », recueille tous les arrêts sans autre motif.",
     "DAMIR compte des journées et des euros : ni arrêts, ni personnes, ni durée d’un arrêt.",
     "La région est celle de la caisse qui paie, et non celle du bénéficiaire, qui manque sur neuf euros sur dix.",
     "Le prescripteur manque sur une part importante du montant ; la modalité inconnue reste affichée, jamais répartie.",

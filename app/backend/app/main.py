@@ -191,8 +191,9 @@ DISK_CACHE = DiskCache(CACHE_DIR)
 #: 23/09/2026 : `cube_size_bytes` mesure désormais le cube réellement lu, et
 #: non plus le cube brut, qui peut être absent. Le champ change de sens, donc
 #: le schéma change.
-#: 25/11/2026 : motif d'exonération détaillé et C2S, libellé « Outre-mer ».
-METADATA_SCHEMA = 7
+#: 25/11/2026 : motif d'exonération détaillé et C2S, libellé « Outre-mer », puis
+#: numéro devant le libellé des motifs.
+METADATA_SCHEMA = 8
 
 
 def _build_metadata() -> dict[str, Any]:
