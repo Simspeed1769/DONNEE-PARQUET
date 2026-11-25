@@ -184,6 +184,22 @@ déposé, et reste à contrôler sur ce vrai cube.
 Deux étiquettes d'année (2016 et 2017) sont interverties dans les classeurs
 AT-MP d'ameli ; `tools/build_arrets.py` les remet et le journalise.
 
+### Le résultat (25/11/2026)
+
+Livrables : `livrables/chantier3_ald/Note_ALD_non_exonerantes.docx` et
+`ALD_non_exonerantes_calcul.xlsx` (fabriqué par
+`tools/etude_ald_non_exonerantes.py`, formules vivantes).
+
+Brut en régime permanent : **1,08 Md€ par an** (1,02 à 1,19), régime général,
+euros 2024. Net calé sur l'étude d'impact du PLFSS 2026 (100, 400, 600 M€) :
+0,64 Md€. 2027 : 25 à 256 M€ bruts, contre 100 M€ officiels (PLFSS 2027).
+Part non exonérante au-delà d'un an : 68 % (64 à 75), par trois méthodes. Au-delà
+d'un an il ne reste que des ALD : sans ALD, 360 IJ au plus sur 3 ans.
+
+Reste à vérifier : le décret sur Légifrance (lecture stricte ou large), le
+graphique du rapport Charges et produits 2026 (part observée), les clauses des
+contrats. Choix ouvert ci-dessous : tranché, les deux sources sont utilisées.
+
 ## 4. Les fichiers bruts
 
 Ils sont sur un autre poste (132 fichiers, 2015 à 2025, 45 Go libres). Les

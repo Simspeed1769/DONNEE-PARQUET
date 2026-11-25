@@ -26,6 +26,19 @@
   2024 et s'affichent par leur numéro.
 - **Tests** : `test_detail.py` (9) ; 138 verts, build vert, écrans relus.
 
+## Chantier 3 — La quantification des ALD non exonérantes (25/11/2026)
+
+- **Fait** : note Word et classeur de calcul (`livrables/chantier3_ald/`),
+  script `tools/etude_ald_non_exonerantes.py`. Sources officielles retrouvées :
+  Sénat (PLFSS 2026 art. 29), annexe 5 du PLFSS 2027, Cour des comptes 2024.
+- **Décision** : deux lectures de la mesure transitoire, faute d'avoir lu le
+  décret ; brut et net montrés séparément ; l'impact assureur reste une
+  hypothèse sans source, et c'est écrit.
+- **Non réconcilié, signalé** : ALD exonérante DAMIR (2 950 M€) contre Cnam
+  (environ 1 Md€) ; 160 000 arrêts longs Cnam contre 551 000 ameli ; 756 M€ de
+  la Cour égal à notre valeur de 2021.
+- **Reste** : l'écran « Simuler une réforme ».
+
 ## v3 · Phase 1 — Transitions homogènes dans Panorama
 
 - **Fait** : hauteur de graphique constante **par lecture** et non plus par forme
