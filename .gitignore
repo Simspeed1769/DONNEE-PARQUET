@@ -20,7 +20,12 @@ coverage/
 data/cube_damir_compact.parquet
 data/cube_reglement.parquet
 data/cube_arrets.parquet
+data/cube_tarif.parquet
+data/cube_praticiens.parquet
+data/cube_etablissements.parquet
 data/nouveaux/
+data/anciens/
+cubes_sortie/
 data/.cache/
 
 # Chantier de reconstruction du cube (tools/build_cube_damir.py) : parts

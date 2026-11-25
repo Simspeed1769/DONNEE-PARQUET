@@ -135,6 +135,8 @@ export function ScopeBar({ metadata, value, onChange, children, hidden = [], loa
   // pastille pour des filtres déjà visibles.
   const extraCount = (draft.insurances.length ? 1 : 0)
     + (draft.envelopes.length ? 1 : 0)
+    + (draft.motives.length ? 1 : 0)
+    + (draft.c2s.length ? 1 : 0)
     + (draft.ald === null ? 0 : 1);
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(defaultFilters(metadata));
@@ -317,16 +319,34 @@ export function ScopeBar({ metadata, value, onChange, children, hidden = [], loa
                   onChange={(envelopes) => patch({ envelopes })}
                 />
                 <label className="scope-bar-drawer-field">
-                  <span>Motif d’exonération</span>
+                  <span>ALD exonérante</span>
                   <select
                     value={draft.ald === null ? "" : String(draft.ald)}
                     onChange={(event) => patch({ ald: event.target.value === "" ? null : Number(event.target.value) })}
                   >
-                    <option value="">Tous les motifs</option>
+                    <option value="">ALD ou non</option>
                     <option value="1">ALD</option>
                     <option value="0">Hors ALD</option>
                   </select>
                 </label>
+                {metadata.motives.length ? (
+                  <MultiSelect
+                    label="Motif d’exonération"
+                    emptyLabel="Tous"
+                    options={metadata.motives.map((item) => ({ value: item.code, label: item.label }))}
+                    value={draft.motives}
+                    onChange={(motives) => patch({ motives })}
+                  />
+                ) : null}
+                {metadata.c2s.length ? (
+                  <MultiSelect
+                    label="Complémentaire santé solidaire"
+                    emptyLabel="Toutes"
+                    options={metadata.c2s.map((item) => ({ value: item.code, label: item.label }))}
+                    value={draft.c2s}
+                    onChange={(c2s) => patch({ c2s })}
+                  />
+                ) : null}
               </div>
             ) : null}
           </div>

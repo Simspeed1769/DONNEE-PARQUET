@@ -90,6 +90,34 @@ DIMENSION_NOTES: dict[str, dict[str, str | None]] = {
         "modalities_from": "envelopes",
         "caution": None,
     },
+    "motive": {
+        "description": "Pourquoi la prestation est exonérée, ou non, du ticket modérateur : "
+                       "ALD, maternité, pension, acte exonérant…",
+        "origin": "Colonne `exo` du cube (variable EXO_MTF).",
+        "modalities_from": "motives",
+        "caution": "Le motif 47, « article L324 non exonérant », est presque vide : "
+                   "l’ALD non exonérante ne se lit pas dans DAMIR.",
+    },
+    "c2s": {
+        "description": "Si la prestation est prise en charge par la complémentaire santé solidaire.",
+        "origin": "Colonne `c2s` du cube (variable BEN_CMU_TOP).",
+        "modalities_from": "c2s",
+        "caution": "La définition change en avril 2021, quand la C2S remplace la CMU-C et l’ACS : "
+                   "la marche de 2021 est d’abord un effet de définition. Un bénéficiaire exonéré "
+                   "pour un autre motif, une ALD par exemple, n’y est pas compté.",
+    },
+    "sector": {
+        "description": "Le secteur de l’exécutant, public ou privé.",
+        "origin": "Colonne `sec` du cube (variable PRS_PPU_SEC).",
+        "modalities_from": "sectors",
+        "caution": "« Privé » contient toute la médecine de ville : près de 95 % du remboursement.",
+    },
+    "facility": {
+        "description": "Le type de l’établissement exécutant : hôpital public, clinique, privé non lucratif.",
+        "origin": "Colonne `ete_typ` du cube (variable ETE_TYP_SNDS).",
+        "modalities_from": "facilities",
+        "caution": "La modalité « hors établissement » est surtout la médecine de ville.",
+    },
     "ald": {
         "description": "Si la prestation est exonérée du ticket modérateur au titre "
                        "d’une affection de longue durée.",

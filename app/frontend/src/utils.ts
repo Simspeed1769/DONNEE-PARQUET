@@ -116,11 +116,13 @@ export function defaultFilters(metadata: Metadata): AdvancedFilters {
     envelopes: [],
     sectors: [],
     facilities: [],
+    motives: [],
+    c2s: [],
     ald: null,
   };
 }
 
-const ARRAY_FIELDS = ["service_codes", "sexes", "ages", "regions", "insurances", "envelopes", "sectors", "facilities"] as const;
+const ARRAY_FIELDS = ["service_codes", "sexes", "ages", "regions", "insurances", "envelopes", "sectors", "facilities", "motives", "c2s"] as const;
 
 export function filtersFromSearch(metadata: Metadata, params: URLSearchParams, prefix = ""): AdvancedFilters {
   const defaults = defaultFilters(metadata);

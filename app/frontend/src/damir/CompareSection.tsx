@@ -536,7 +536,9 @@ export function CompareSection({
           <span>Comparer selon</span>
           <ChoiceSelect
             label="Comparer selon"
-            options={BREAKDOWNS.map((item) => ({ value: item.key, label: item.label }))}
+            options={BREAKDOWNS
+              .filter((item) => item.field === null || metadata.dimensions.some((dimension) => dimension.key === item.field))
+              .map((item) => ({ value: item.key, label: item.label }))}
             value={breakdown}
             onChange={(next) => setBreakdown(next as BreakdownKey)}
           />
@@ -600,7 +602,7 @@ export function CompareSection({
               // champ est désactivé et ne fait qu'écho au nom de la puce. Sans
               // lui, le popover tient sans défilement dans son état initial.
               foldedFields={["grand_post", "post", "sub_post", "service_codes",
-                             "insurances", "envelopes", "ald"]}
+                             "insurances", "envelopes", "ald", "motives", "c2s"]}
             />
             {scopes[key] && !isFree(key) ? (
               <button type="button" className="chip-popover-all"

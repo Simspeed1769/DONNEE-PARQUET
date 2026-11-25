@@ -28,6 +28,7 @@ from typing import Any, Protocol
 from pydantic import BaseModel
 
 from .analysis import AGES, SEXES
+from .modalites import FUNDS, MOTIVES, PRESCRIBERS, RECIPIENTS, SPECIALTIES
 
 
 class IjRepository(Protocol):
@@ -53,50 +54,6 @@ ALD_MOTIVES = (41, 42, 43, 44, 45, 46)
 MOTIVE_GROUPS = {"all": "Tous les motifs", "ald": "ALD exonérantes (41 à 46)", "other": "Hors ALD exonérante"}
 BASES = {"care": ("Année de soins", "soi_ann"), "payment": ("Année de règlement", "flx_ann")}
 
-# Libellés officiels d'Open DAMIR, descriptif des variables 2024, remis en
-# casse courante. Un code sans libellé s'affiche avec son numéro.
-MOTIVES = {
-    0: "Sans objet", 10: "Assurance", 20: "Régimes", 21: "Pension militaire d’invalidité",
-    30: "Nature de prestation", 41: "ALD liste, sans rapport", 42: "ALD liste, en rapport",
-    43: "ALD hors liste, sans rapport", 44: "ALD hors liste, en rapport",
-    45: "Polypathologie, sans rapport", 46: "Polypathologie, en rapport",
-    47: "Article L324, non exonérant", 51: "Coefficient et acte en rapport",
-    54: "Stérilité, diagnostic et traitement", 55: "6e mois de grossesse",
-    56: "Éducation spécialisée, sans rapport", 57: "Éducation spécialisée, en rapport",
-    62: "Autre cas d’exonération", 63: "Hospitalisation de plus de 30 jours", 81: "Prévention",
-    82: "Prévention, soins bucco-dentaires", 91: "Actes exonérants",
-    92: "Soins en rapport avec un acte exonérant", 99: "Inconnu",
-}
-SPECIALTIES = {
-    0: "Non renseignée", 1: "Médecine générale", 2: "Anesthésie-réanimation", 3: "Cardiologie",
-    4: "Chirurgie", 5: "Dermatologie", 6: "Radiologie", 7: "Gynécologie-obstétrique",
-    8: "Gastro-entérologie", 9: "Médecine interne", 11: "ORL", 12: "Pédiatrie", 13: "Pneumologie",
-    14: "Rhumatologie", 15: "Ophtalmologie", 18: "Stomatologie",
-    31: "Médecine physique et de réadaptation", 32: "Neurologie", 33: "Psychiatrie", 34: "Gériatrie",
-    35: "Néphrologie", 36: "Chirurgie dentaire (ODF)", 37: "Anatomie pathologique",
-    38: "Laboratoire (médecin directeur)", 42: "Endocrinologie",
-    80: "Santé publique et médecine sociale", 99: "Inconnue",
-}
-PRESCRIBERS = {
-    0: "Établissement", 1: "Médecin", 2: "Fournisseur", 3: "Laboratoire", 4: "Dentiste",
-    5: "Sage-femme", 6: "Infirmier", 7: "Masseur-kinésithérapeute", 8: "Pédicure-podologue",
-    9: "Orthophoniste, orthoptiste, psychologue…", 99: "Sans objet",
-}
-RECIPIENTS = {
-    0: "Sans objet", 11: "Assuré", 12: "Adresse provisoire", 13: "Conjoint divorcé",
-    14: "Conjoint séparé", 15: "Procuration", 16: "Tutelle", 17: "Veuvage", 18: "Conjoint",
-    19: "Enfant", 21: "Autre ayant droit", 22: "Concubin", 23: "Ascendant, descendant",
-    24: "Concubin en rupture", 25: "Bénéficiaire pacsé", 26: "Fin de Pacs",
-    27: "Ayant droit résidant dans l’UE", 31: "Correspondant d’entreprise", 32: "Mutuelle",
-    33: "Employeur (subrogation)", 34: "Titre médecin", 35: "Tiers payant",
-    36: "Tiers payant intégral", 37: "Subrogation multiple", 38: "Tiers payant, C2S", 99: "Inconnu",
-}
-FUNDS = {
-    5: "Départements d’outre-mer", 11: "Île-de-France", 24: "Centre-Val de Loire",
-    27: "Bourgogne-Franche-Comté", 28: "Normandie", 32: "Hauts-de-France", 44: "Grand Est",
-    52: "Pays de la Loire", 53: "Bretagne", 75: "Nouvelle-Aquitaine", 76: "Occitanie",
-    84: "Auvergne-Rhône-Alpes", 93: "Provence-Alpes-Côte d’Azur et Corse", 99: "Inconnue",
-}
 # facette -> (libellé, colonne, libellés des codes, codes « inconnu »)
 FACETS: dict[str, tuple[str, str, dict[int, str], tuple[int, ...]]] = {
     "motive": ("Motif d’exonération", "exo", MOTIVES, (99,)),
@@ -142,8 +99,8 @@ def ij_metadata(repo: IjRepository) -> dict[str, Any]:
     for key, (_, column) in BASES.items():
         rows = repo.query(
             f"""SELECT {column} AS year, SUM(rem) AS rem FROM ij_damir
-                WHERE {column} IS NOT NULL GROUP BY 1 ORDER BY 1""")
-        # Comme DAMIR : une année qui pèse moins de 1 % du maximum n'est que la
+                WHERE {column} >= 2015 GROUP BY 1 ORDER BY 1""")
+        # 2014 n'est dans les flux que par sa traîne. Et comme DAMIR : une année qui pèse moins de 1 % du maximum n'est que la
         # traîne d'un flux, pas un millésime.
         peak = max((row["rem"] or 0.0 for row in rows), default=0.0)
         years[key] = [int(row["year"]) for row in rows if (row["rem"] or 0.0) >= 0.01 * peak]

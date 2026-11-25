@@ -19,8 +19,10 @@
    ──────────────────────────────────────────────────────────────────────────── */
 
 import { useEffect, useMemo, useState } from "react";
-import { runReliability } from "../api";
+import { getDetailMetadata, runReliability } from "../api";
 import { CompareSection } from "../damir/CompareSection";
+import { DetailSection } from "../damir/DetailSection";
+import type { DetailMetadata } from "../damir/detail";
 import { PanoramaSection } from "../damir/PanoramaSection";
 import { TimeBasisSection, type TimeBasis } from "../damir/TimeBasisSection";
 import "../damir/timeBasis.css";
@@ -49,11 +51,12 @@ type Props = {
   onOpenArrets: () => void;
 };
 
-export type DamirSection = "panorama" | "compare";
+export type DamirSection = "panorama" | "compare" | "variables";
 
 const SECTIONS: Array<{ key: DamirSection; label: string; hint: string }> = [
   { key: "panorama", label: "Panorama", hint: "Une prestation, six angles" },
   { key: "compare", label: "Comparer", hint: "Ce que vous voulez mettre en regard" },
+  { key: "variables", label: "Variables", hint: "Taux, spécialités, établissements…" },
 ];
 
 function sectionFromParams(params: URLSearchParams): DamirSection {
@@ -95,6 +98,14 @@ export function DamirPage({ metadata, routeVersion, onOpenExtraction, onOpenMeth
    *  celles du périmètre, sans rien changer à leur code. */
   const scopedMetadata = useMemo<Metadata>(
     () => scoped ? { ...metadata, reliability: scoped } : metadata, [metadata, scoped]);
+
+  /** Les cubes détaillés sont optionnels : sans eux, l'onglet n'existe pas. */
+  const [detail, setDetail] = useState<DetailMetadata | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    getDetailMetadata(controller.signal).then((next) => setDetail(next.available ? next : null)).catch(() => null);
+    return () => controller.abort();
+  }, []);
 
   const consolidated = scopedMetadata.reliability.consolidated_through;
   const provisional = consolidated !== null && filters.end_year > consolidated;
@@ -138,7 +149,7 @@ export function DamirPage({ metadata, routeVersion, onOpenExtraction, onOpenMeth
 
       {/* Deux profondeurs d'une même exploration, et non deux outils. */}
       <nav className="damir-sections" role="tablist" aria-label="Sections DAMIR">
-        {SECTIONS.map((item) => (
+        {SECTIONS.filter((item) => item.key !== "variables" || detail || section === "variables").map((item) => (
           <button
             key={item.key}
             type="button"
@@ -185,6 +196,7 @@ export function DamirPage({ metadata, routeVersion, onOpenExtraction, onOpenMeth
       {section === "panorama" && timeBasis === "care" ? <PanoramaSection {...shared} /> : null}
       {section === "panorama" && timeBasis === "payment" ? <TimeBasisSection {...shared} /> : null}
       {section === "compare" ? <CompareSection {...shared} /> : null}
+      {section === "variables" && detail ? <DetailSection {...shared} detail={detail} /> : null}
     </div>
   );
 }

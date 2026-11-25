@@ -1,4 +1,31 @@
 
+## Cubes V5 — Les nouvelles variables entrent dans l'outil (25/11/2026)
+
+- **Fait** : cubes V5 en place (compact, règlements, arrêts, tarif, praticiens,
+  établissements). Motif d'exonération détaillé et C2S dans tout DAMIR ; secteur
+  et type d'établissement valent désormais aussi en année de règlement. Section
+  **Variables** de DAMIR et source **DAMIR détaillé** d'Extraire : quatre bases,
+  trente-huit variables, libellés officiels 2024 (`modalites.py`).
+- **Contrôlé avant remplacement** : ancien et nouveau compact, règlements et
+  délais comparés par année, prestation, ALD, âge, sexe et région : 0 écart.
+  Tarif + arrêts redonnent le cube principal. `cube_delais`, identique, n'a pas
+  bougé. Les deux anciens cubes sont dans `data/anciens/`.
+- **Contrôlé** : Motifs et prescripteurs sur le vrai cube. Il ouvrait sur 2025,
+  incomplète : il ouvre sur 2024. 2014, traîne des flux de 2015, n'est plus un
+  millésime de cette section.
+- **Décision** : une base à la fois, jamais deux — elles n'ont pas les mêmes
+  colonnes et ne se croisent pas.
+- **Corrigé** : `preparer.bat` aurait réécrit le cube des règlements depuis les
+  anciennes tranches, sans les nouvelles colonnes. Extraire écrivait le code du
+  secteur et du type d'établissement au lieu du libellé. La région 5 s'appelait
+  « DOM (ancien code) » : c'est l'outre-mer.
+- **Écarté** : la nature d'accident du travail (`ATT_NAT`), toujours « sans objet »
+  depuis 2017 dans les indemnités journalières.
+- **À signaler** : `TOP_PS5_TRG` et `PSP_STJ_SNDS` sont vides sur 99,7 % du
+  montant 2023 et 67 % de 2024. Quatre codes récents (86, 3406 à 3408) manquent au descriptif
+  2024 et s'affichent par leur numéro.
+- **Tests** : `test_detail.py` (9) ; 138 verts, build vert, écrans relus.
+
 ## v3 · Phase 1 — Transitions homogènes dans Panorama
 
 - **Fait** : hauteur de graphique constante **par lecture** et non plus par forme

@@ -19,7 +19,9 @@ call npm run build --prefix "app\frontend"
 if errorlevel 1 goto :error
 
 echo [4/5] Construction du cube compact (quelques minutes)...
-if exist "data\cube_damir.parquet" (
+if exist "data\cube_arrets.parquet" (
+    echo   Cubes du 25/11/2026 en place : rien a reconstruire.
+) else if exist "data\cube_damir.parquet" (
     "app\backend\.venv\Scripts\python.exe" "tools\build_cube_compact.py"
     if errorlevel 1 goto :error
 ) else (
@@ -27,7 +29,9 @@ if exist "data\cube_damir.parquet" (
 )
 
 echo [5/5] Construction du cube des reglements...
-if exist "data\cube_parts3\main_2025.parquet" (
+if exist "data\cube_arrets.parquet" (
+    echo   Cubes du 25/11/2026 en place : rien a reconstruire.
+) else if exist "data\cube_parts3\main_2025.parquet" (
     "app\backend\.venv\Scripts\python.exe" "tools\build_cube_reglement.py"
     if errorlevel 1 goto :error
 ) else (

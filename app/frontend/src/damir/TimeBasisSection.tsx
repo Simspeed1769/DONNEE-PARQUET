@@ -35,7 +35,8 @@ export function TimeBasisSection({ metadata, filters, setFilters }: SectionProps
    *  prestation et la période seules y filtrent. */
   const restricted = !metadata.has_settlement;
   const incompatible = restricted && Boolean(filters.regions.length || filters.ages.length
-    || filters.sexes.length || filters.insurances.length || filters.envelopes.length || filters.ald !== null);
+    || filters.sexes.length || filters.insurances.length || filters.envelopes.length || filters.ald !== null
+    || filters.sectors.length || filters.facilities.length || filters.motives.length || filters.c2s.length);
   const key = JSON.stringify(filters);
   useEffect(() => {
     setData(null);
@@ -59,7 +60,11 @@ export function TimeBasisSection({ metadata, filters, setFilters }: SectionProps
   const kind = card?.kind === "percent" ? "percent" : "money";
 
   const subject = filters.sub_post ?? filters.post ?? filters.grand_post ?? "Toutes prestations";
+  // Un périmètre restreint s'annonce : l'image exportée n'a personne pour le rappeler.
+  const narrowed = [filters.regions, filters.ages, filters.sexes, filters.insurances, filters.envelopes, filters.sectors,
+    filters.facilities, filters.motives, filters.c2s].filter((item) => item.length).length + (filters.ald === null ? 0 : 1);
   const scope = [subject, filters.service_codes.length ? `Prestations : ${filters.service_codes.join(", ")}` : null,
+    narrowed ? `${narrowed} filtre${narrowed > 1 ? "s" : ""} de population` : null,
     restricted ? "France entière, tous bénéficiaires" : null,
     `${filters.start_year}–${filters.end_year}`].filter(Boolean).join(" · ");
   const latest = data?.latest_flow;
@@ -113,7 +118,8 @@ export function TimeBasisSection({ metadata, filters, setFilters }: SectionProps
     {incompatible ? <div className="panel time-basis-notice" role="status">
       <p>La date de remboursement est disponible uniquement pour la France entière, tous bénéficiaires et régimes confondus. Les filtres de prestation restent utilisables.</p>
       <button type="button" onClick={() => setFilters((current) => ({ ...current, regions: [], ages: [],
-        sexes: [], insurances: [], envelopes: [], ald: null }))}>Passer au périmètre compatible</button>
+        sexes: [], insurances: [], envelopes: [], ald: null,
+        sectors: [], facilities: [], motives: [], c2s: [] }))}>Passer au périmètre compatible</button>
     </div> : error ? <p className="analysis-error" role="alert">{error}</p> :
     <article className="panel damir-stage time-basis-chart">
       <header className="damir-stage-head"><div><h2>{title}</h2><p className="time-basis-scope">{scope}</p></div>

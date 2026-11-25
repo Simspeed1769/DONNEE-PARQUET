@@ -82,6 +82,12 @@ ARRETS_PATH = Path(os.environ.get(
 # poste qui porte les fichiers bruts. Optionnel : sans lui, la section « Motifs
 # et prescripteurs » n'est pas offerte.
 IJ_DAMIR_PATH = Path(os.environ.get("IJ_DAMIR_DATA_PATH", DATA_DIR / "cube_arrets.parquet")).resolve()
+DETAIL_PATHS = {
+    "tarif": DATA_DIR / "cube_tarif.parquet",
+    "praticiens": DATA_DIR / "cube_praticiens.parquet",
+    "etablissements": DATA_DIR / "cube_etablissements.parquet",
+    "arrets": IJ_DAMIR_PATH,
+}
 FRONTEND_DIST = WEBAPP_DIR / "frontend" / "dist"
 FRONTEND_ASSETS = FRONTEND_DIST / "assets"
 
@@ -90,7 +96,7 @@ REGIONS = {
     2: "Martinique",
     3: "Guyane",
     4: "La Réunion",
-    5: "DOM (ancien code)",
+    5: "Outre-mer",
     6: "Mayotte",
     11: "Île-de-France",
     24: "Centre-Val de Loire",
@@ -198,6 +204,7 @@ class DamirRepository:
         self._connection.execute(
             f"CREATE VIEW cube AS SELECT * FROM read_parquet('{_duckdb_path(self.cube_path)}')"
         )
+        self.cube_columns = self._columns("cube")
         self._connection.execute(
             f"""
             CREATE TABLE transco AS
@@ -226,6 +233,14 @@ class DamirRepository:
         if self.has_settlement:
             self._connection.execute(
                 f"CREATE VIEW settlement AS SELECT * FROM read_parquet('{_duckdb_path(SETTLEMENT_PATH)}')"
+            )
+        self.settlement_columns = self._columns("settlement") if self.has_settlement else frozenset()
+        # Les cubes détaillés : mêmes mesures, autres variables. Chacun est
+        # optionnel ; celui des arrêts sert aussi à la section Motifs.
+        self.detail_paths = {key: path for key, path in DETAIL_PATHS.items() if path.exists()}
+        for key, path in self.detail_paths.items():
+            self._connection.execute(
+                f"CREATE VIEW detail_{key} AS SELECT * FROM read_parquet('{_duckdb_path(path)}')"
             )
         self.has_pathologies = PATHOLOGIES_PATH.exists()
         if self.has_pathologies:
@@ -292,6 +307,9 @@ class DamirRepository:
             # already uses the Parquet statistics for these read-only queries.
             if MORTALITY_PATH.suffix.lower() != ".parquet":
                 self._connection.execute("ANALYZE mortality")
+
+    def _columns(self, view: str) -> frozenset[str]:
+        return frozenset(str(row[0]) for row in self._connection.execute(f"DESCRIBE {view}").fetchall())
 
     @staticmethod
     def _resolve_cube() -> Path:

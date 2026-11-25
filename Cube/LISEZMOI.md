@@ -13,9 +13,11 @@ de ce dépôt), pas ici. `originaux/` garde les versions d'avant.
 3. Si la taille convient, lancer **`construire_cube.bat`**. Une coupure ne coûte
    que le mois en cours : relancer reprend où ça s'est arrêté.
 4. Attendre la ligne **« TOUT EST BON »**. Sinon, ne rien remplacer.
-5. Copier de `cubes_sortie\` vers `Outil_DAMIR\data\` :
-   `cube_damir_compact`, `cube_reglement`, `cube_delais`, `cube_arrets`.
-   `cube_general.parquet` reste là-bas : l'outil ne le lit pas.
+5. Copier de `cubes_sortie\` vers `Outil_DAMIR\data\` tous les cubes sauf
+   `cube_general.parquet`, que l'outil ne lit pas.
+
+Construits le 25/11/2026 : 9 770 comparaisons, 0 écart. En place dans l'outil
+depuis le même jour.
 
 `convertir_damir` est facultatif : la construction lit les `.csv.gz` elle-même.
 Il doit toutefois rester à côté, car `construire_cube.py` s'en sert.

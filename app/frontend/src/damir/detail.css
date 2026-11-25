@@ -1,0 +1,4 @@
+/* Variables : le tiroir des filtres, un par variable de la base. */
+.detail-filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; align-items: start; padding: 4px 16px 16px; }
+.detail-filters .scope-bar-reset { justify-self: start; align-self: end; }
+.detail-extract-filters { grid-column: 1 / -1; padding-inline: 0; }

@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
-import { downloadArretsExtraction, getArretsExtractionPreview, getArretsMetadata, downloadCspExtraction, downloadExtraction, downloadMortalityExtraction, downloadPathologyExtraction, downloadPopulationExtraction, getCspExtractionPreview, getCspMetadata, getExtractionPreview, getMortalityExtractionPreview, getMortalityMetadata, getPathologyExtractionPreview, getPathologyMetadata, getPopulationExtractionPreview, getPopulationMetadata } from "../api";
+import { downloadDetailExtraction, getDetailExtractionPreview, getDetailMetadata, downloadArretsExtraction, getArretsExtractionPreview, getArretsMetadata, downloadCspExtraction, downloadExtraction, downloadMortalityExtraction, downloadPathologyExtraction, downloadPopulationExtraction, getCspExtractionPreview, getCspMetadata, getExtractionPreview, getMortalityExtractionPreview, getMortalityMetadata, getPathologyExtractionPreview, getPathologyMetadata, getPopulationExtractionPreview, getPopulationMetadata } from "../api";
 import { AdvancedFilterPanel } from "../components/AdvancedFilterPanel";
+import { MultiSelect } from "../components/MultiSelect";
 import { InfoHint } from "../components/InfoHint";
 import { PageHero } from "../components/PageHero";
 import { SearchableCauseSelect } from "../components/SearchableCauseSelect";
 import type { ArretsMetadata } from "../arrets/model";
+import type { DetailExtractionRequest, DetailMetadata } from "../damir/detail";
+import "../damir/detail.css";
 import type { ArretsExtractionRequest, CspExtractionRequest, CspMetadata, ExtractionPreview, ExtractionRequest, Metadata, MortalityExtractionRequest, MortalityMetadata, PathologyExtractionRequest, PathologyMetadata, PopulationExtractionRequest, PopulationMetadata } from "../types";
 import { filtersFromSearch, writeFilters } from "../utils";
 
-type ExtractionSource = "damir" | "pathologies" | "csp" | "mortality" | "population" | "arrets";
+type ExtractionSource = "damir" | "pathologies" | "csp" | "mortality" | "population" | "arrets" | "detail";
 /** Les sources qu’une adresse peut désigner ; DAMIR est celle par défaut. */
-const ADDRESSABLE: ExtractionSource[] = ["pathologies", "csp", "mortality", "population", "arrets"];
+const ADDRESSABLE: ExtractionSource[] = ["pathologies", "csp", "mortality", "population", "arrets", "detail"];
 type Props = {
   metadata: Metadata;
   routeVersion: number;
@@ -29,6 +32,7 @@ const SOURCES: Array<{ key: ExtractionSource; label: string; hint: string }> = [
   { key: "csp", label: "CSP", hint: "Actifs par catégorie" },
   { key: "mortality", label: "Mortalité", hint: "Décès publiés par cause" },
   { key: "arrets", label: "Arrêts de travail", hint: "Indemnités journalières" },
+  { key: "detail", label: "DAMIR détaillé", hint: "Taux, praticiens, établissements" },
   { key: "population", label: "Population", hint: "Habitants au 1er janvier" },
 ];
 
@@ -102,6 +106,50 @@ export function ExtractionPage({ metadata, routeVersion, onSourceChange, onOpenM
     measures: arretsMeasures,
     limit: 500,
   }), [arretsRisk, arretsPopulation, arretsAxis, arretsStartYear, arretsEndYear, arretsMeasures]);
+
+  /** DAMIR détaillé : sa base, puis les mêmes choix que les autres sources. */
+  const fromDetail = requestedSource === "detail";
+  const [detailMetadata, setDetailMetadata] = useState<DetailMetadata | null>(null);
+  const [detailBaseAsked, setDetailBase] = useState(fromDetail ? initialParams.get("base") ?? "tarif" : "tarif");
+  const detailBase = detailMetadata?.bases.find((item) => item.key === detailBaseAsked) ?? detailMetadata?.bases[0] ?? null;
+  const [detailPost, setDetailPost] = useState(fromDetail ? initialParams.get("grand_post") ?? "" : "");
+  const [detailSubScope, setDetailSubScope] = useState({
+    post: fromDetail ? initialParams.get("post") : null,
+    sub_post: fromDetail ? initialParams.get("sub_post") : null,
+    service_codes: fromDetail ? (initialParams.get("service_codes") ?? "").split(",").filter(Boolean).map(Number) : [],
+  });
+  const [detailStartYear, setDetailStartYear] = useState(fromDetail ? Number(initialParams.get("start_year")) || 2015 : 2015);
+  const [detailEndYear, setDetailEndYear] = useState(fromDetail ? Number(initialParams.get("end_year")) || 2024 : 2024);
+  const [detailDimensionsAsked, setDetailDimensions] = useState<string[]>(fromDetail ? initialParams.get("dimensions")?.split(",").filter(Boolean) ?? ["year", "rem_tau"] : ["year", "rem_tau"]);
+  const [detailMeasures, setDetailMeasures] = useState<string[]>(fromDetail ? initialParams.get("measures")?.split(",").filter(Boolean) ?? ["reimbursed"] : ["reimbursed"]);
+  const [detailFilters, setDetailFilters] = useState<Record<string, number[]>>(() => {
+    const result: Record<string, number[]> = {};
+    if (fromDetail) initialParams.forEach((raw, name) => {
+      if (name.startsWith("dv_f_")) result[name.slice(5)] = raw.split(",").map(Number).filter(Number.isFinite);
+    });
+    return result;
+  });
+  const detailDimensionOptions = useMemo(() => [
+    { key: "year", label: "Année" }, { key: "grand_post", label: "Grand poste" }, { key: "post", label: "Poste" },
+    { key: "sub_post", label: "Sous-poste" }, { key: "service", label: "Prestation" },
+    ...(detailBase?.variables ?? []).map((item) => ({ key: item.key, label: item.label })),
+  ], [detailBase]);
+  // Changer de base garde les colonnes qu'elle porte aussi, et laisse les autres.
+  const detailDimensions = useMemo(
+    () => detailDimensionsAsked.filter((key) => detailDimensionOptions.some((item) => item.key === key)),
+    [detailDimensionsAsked, detailDimensionOptions]);
+  const detailRequest = useMemo<DetailExtractionRequest>(() => ({
+    base: detailBase?.key ?? "tarif",
+    start_year: detailStartYear,
+    end_year: detailEndYear,
+    grand_post: detailPost || null,
+    ...detailSubScope,
+    filters: Object.fromEntries(Object.entries(detailFilters)
+      .filter(([key, codes]) => codes.length && detailBase?.variables.some((item) => item.key === key))),
+    dimensions: detailDimensions,
+    measures: detailMeasures,
+    limit: 500,
+  }), [detailBase, detailStartYear, detailEndYear, detailPost, detailSubScope, detailFilters, detailDimensions, detailMeasures]);
 
   const damirRequest = useMemo<ExtractionRequest>(() => ({
     ...filters,
@@ -222,6 +270,48 @@ export function ExtractionPage({ metadata, routeVersion, onSourceChange, onOpenM
     getArretsMetadata(controller.signal).then(setArretsMetadata).catch(() => null);
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getDetailMetadata(controller.signal).then((next) => setDetailMetadata(next.available ? next : null)).catch(() => null);
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (source !== "detail" || !detailBase) return;
+    const params = new URLSearchParams({
+      page: "extraction", source: "detail", base: detailBase.key,
+      start_year: String(detailStartYear), end_year: String(detailEndYear),
+      dimensions: detailDimensions.join(","), measures: detailMeasures.join(","),
+    });
+    if (detailPost) params.set("grand_post", detailPost);
+    if (detailSubScope.post) params.set("post", detailSubScope.post);
+    if (detailSubScope.sub_post) params.set("sub_post", detailSubScope.sub_post);
+    if (detailSubScope.service_codes.length) params.set("service_codes", detailSubScope.service_codes.join(","));
+    Object.entries(detailRequest.filters).forEach(([key, codes]) => params.set(`dv_f_${key}`, codes.join(",")));
+    window.history.replaceState(null, "", `${window.location.pathname}?${params.toString()}`);
+    if (!detailDimensions.length || !detailMeasures.length || detailStartYear > detailEndYear) {
+      setPreview(null);
+      setLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    let active = true;
+    setLoading(true);
+    const timer = window.setTimeout(() => {
+      setError(null);
+      getDetailExtractionPreview(detailRequest, controller.signal)
+        .then((next) => { if (active) setPreview(next); })
+        .catch((reason: Error) => { if (active && reason.name !== "AbortError") { setError(reason.message); setPreview(null); } })
+        .finally(() => { if (active) setLoading(false); });
+    }, 250);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source, detailRequest]);
 
   useEffect(() => {
     if (source !== "arrets") return;
@@ -449,6 +539,7 @@ export function ExtractionPage({ metadata, routeVersion, onSourceChange, onOpenM
     if (source === "mortality" && (!mortalityDimensions.length || !mortalityMeasures.length)) return;
     if (source === "population" && (!populationDimensions.length || !populationMeasures.length)) return;
     if (source === "arrets" && !arretsMeasures.length) return;
+    if (source === "detail" && (!detailDimensions.length || !detailMeasures.length)) return;
     setExporting(format);
     setError(null);
     try {
@@ -456,6 +547,7 @@ export function ExtractionPage({ metadata, routeVersion, onSourceChange, onOpenM
       else if (source === "pathologies") await downloadPathologyExtraction(format, pathologyRequest);
       else if (source === "csp") await downloadCspExtraction(format, cspRequest);
       else if (source === "population") await downloadPopulationExtraction(format, populationRequest);
+      else if (source === "detail") await downloadDetailExtraction(format, detailRequest);
       else if (source === "arrets") await downloadArretsExtraction(format, arretsRequest);
       else await downloadMortalityExtraction(format, mortalityRequest);
     } catch (reason) {
@@ -525,6 +617,10 @@ export function ExtractionPage({ metadata, routeVersion, onSourceChange, onOpenM
       caveat: "L’export porte les décès publiés, jamais un taux : le CépiDc ne publie pas de "
         + "population exposée. Les Croisements, eux, rapportent ces décès à la population résidente Insee.",
     },
+    detail: {
+      caveatTitle: "Une base à la fois",
+      caveat: detailBase?.limitations.join(" ") ?? "Les cubes détaillés ne sont pas sur ce poste.",
+    },
     arrets: {
       caveatTitle: "Un axe à la fois",
       caveat: "Régime général hors indépendants. La source ne croise pas durée, âge, territoire et secteur ; "
@@ -560,6 +656,14 @@ export function ExtractionPage({ metadata, routeVersion, onSourceChange, onOpenM
       <label><span>Tranche d’âge</span><select value={populationAge} onChange={(event) => setPopulationAge(event.target.value)}><option value="__all__">Toutes les tranches</option>{populationMetadata?.ages.filter((item) => item.code !== "tsage").map((item) => <option value={item.code} key={item.code}>{item.label}</option>)}</select></label>
       <label><span>Sexe</span><select value={populationSex} onChange={(event) => setPopulationSex(event.target.value)}><option value="__all__">Les deux</option><option value="femmes">Femmes</option><option value="hommes">Hommes</option></select></label>
       <div className="extraction-period"><span>Période</span><div><select aria-label="Première année" value={populationStartYear} onChange={(event) => setPopulationStartYear(Number(event.target.value))}>{populationMetadata?.years.map((item) => <option key={item}>{item}</option>)}</select><select aria-label="Dernière année" value={populationEndYear} onChange={(event) => setPopulationEndYear(Number(event.target.value))}>{populationMetadata?.years.map((item) => <option key={item}>{item}</option>)}</select></div></div>
+    </>
+  ) : source === "detail" ? (
+    <>
+      <label><span>Base</span><select value={detailBase?.key ?? ""} onChange={(event) => setDetailBase(event.target.value)}>{detailMetadata?.bases.map((item) => <option value={item.key} key={item.key}>{item.label}</option>)}</select></label>
+      <label><span>Grand poste</span><select value={detailPost} onChange={(event) => { setDetailPost(event.target.value); setDetailSubScope({ post: null, sub_post: null, service_codes: [] }); }}><option value="">Tous les grands postes</option>{detailPost && !detailBase?.grand_posts.includes(detailPost) ? <option value={detailPost}>{detailPost} (absent de cette base)</option> : null}{detailBase?.grand_posts.map((item) => <option key={item}>{item}</option>)}</select></label>
+      <div className="extraction-period"><span>Période</span><div><select aria-label="Première année" value={detailStartYear} onChange={(event) => setDetailStartYear(Number(event.target.value))}>{detailBase?.years.map((item) => <option key={item}>{item}</option>)}</select><select aria-label="Dernière année" value={detailEndYear} onChange={(event) => setDetailEndYear(Number(event.target.value))}>{detailBase?.years.map((item) => <option key={item}>{item}</option>)}</select></div></div>
+      {detailSubScope.post || detailSubScope.service_codes.length ? <div className="extraction-fixed"><span>Restreint à</span><strong>{[detailSubScope.sub_post ?? detailSubScope.post, detailSubScope.service_codes.join(", ")].filter(Boolean).join(" · ")} <button type="button" className="method-link" onClick={() => setDetailSubScope({ post: null, sub_post: null, service_codes: [] })}>Retirer</button></strong></div> : null}
+      <div className="detail-filters detail-extract-filters">{detailBase?.variables.map((item) => <MultiSelect key={item.key} label={item.label} searchable={item.options.length > 12} options={item.options.map((option) => ({ value: option.code, label: option.label }))} value={detailRequest.filters[item.key] ?? []} onChange={(codes) => setDetailFilters((value) => ({ ...value, [item.key]: codes }))} />)}</div>
     </>
   ) : source === "arrets" ? (
     <>
@@ -649,6 +753,17 @@ export function ExtractionPage({ metadata, routeVersion, onSourceChange, onOpenM
             ? { disabled: selected, title: "Dimension nécessaire pour ce périmètre", suffix: " · requise" }
             : {};
         })
+    : source === "detail"
+    ? builder("Chaque croisement des variables de la base forme une ligne ; chaque mesure devient une colonne.",
+        detailDimensionOptions, detailDimensions, setDetailDimensions,
+        [...metadata.measures, { key: "acts", label: "Dénombrement" }], detailMeasures, setDetailMeasures,
+        "Comment découper la donnée",
+        (kind, key, selected) => {
+          const unit = key === "acts" || ["service_unit", "eur_per_unit"].includes(metadata.measures.find((entry) => entry.key === key)?.unit_key ?? "");
+          return kind === "measure" && unit && !detailPost && !detailSubScope.service_codes.length && !detailDimensions.includes("service") && !selected
+            ? { disabled: true, title: "Choisissez un grand poste ou ajoutez la dimension Prestation", suffix: " · prestation" }
+            : {};
+        })
     : source === "arrets"
     ? builder("Une ligne par année, risque, population et modalité, plus le total publié.",
         ARRETS_DIMENSIONS, ARRETS_DIMENSIONS.map((item) => item.key), () => undefined,
@@ -688,7 +803,7 @@ export function ExtractionPage({ metadata, routeVersion, onSourceChange, onOpenM
           bases, pour que changer de source soit un changement de sujet et non
           un changement d'outil. */}
       <nav className="damir-sections" role="tablist" aria-label="Source à extraire">
-        {SOURCES.map((item) => (
+        {SOURCES.filter((item) => item.key !== "detail" || detailMetadata || source === "detail").map((item) => (
           <button
             key={item.key}
             type="button"

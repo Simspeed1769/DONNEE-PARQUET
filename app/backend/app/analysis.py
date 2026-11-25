@@ -6,10 +6,14 @@ from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, Field
 
+from .modalites import C2S, MOTIVES
+
 
 class QueryRepository(Protocol):
     has_delays: bool
     has_settlement: bool
+    cube_columns: frozenset[str]
+    settlement_columns: frozenset[str]
 
     def query(self, sql: str, params: list[Any] | None = None) -> list[dict[str, Any]]: ...
 
@@ -227,10 +231,16 @@ DIMENSIONS = {
     "sex": ("Sexe", "c.sexe"),
     "insurance": ("Nature d’assurance", "c.asu_nat"),
     "envelope": ("Enveloppe", "c.env"),
-    "ald": ("Motif d’exonération", "c.ald"),
+    "ald": ("ALD exonérante", "c.ald"),
+    "motive": ("Motif d’exonération", "c.exo"),
+    "c2s": ("Complémentaire santé solidaire", "c.c2s"),
     "sector": ("Secteur", "c.sec"),
     "facility": ("Type d’établissement", "c.ete_typ"),
 }
+
+#: Dimensions absentes des cubes d'avant le 25/11/2026 : offertes seulement si
+#: leur colonne est là.
+OPTIONAL = {"motive": "exo", "c2s": "c2s"}
 
 
 class FilterPayload(BaseModel):
@@ -247,6 +257,8 @@ class FilterPayload(BaseModel):
     envelopes: list[int] = Field(default_factory=list)
     sectors: list[int] = Field(default_factory=list)
     facilities: list[int] = Field(default_factory=list)
+    motives: list[int] = Field(default_factory=list)
+    c2s: list[int] = Field(default_factory=list)
     ald: int | None = Field(default=None, ge=0, le=1)
 
 
@@ -263,7 +275,7 @@ def _in_filter(clauses: list[str], params: list[Any], column: str, values: list[
 
 
 def cube_where(payload: FilterPayload, *, ignore_sex: bool = False,
-               ignore_facility: bool = False,
+               available: frozenset[str] | None = None,
                exclude_base_less: bool = False, year_column: str = "c.soi_ann") -> tuple[str, list[Any]]:
     """Le filtre commun aux deux cubes.
 
@@ -272,13 +284,10 @@ def cube_where(payload: FilterPayload, *, ignore_sex: bool = False,
     (`c.flx_ann`, cube des règlements) : les dimensions, elles, sont les mêmes
     de part et d'autre, donc les filtres de population valent sur les deux.
 
-    Sauf deux. `ignore_facility` existe parce que le secteur et le type
-    d'établissement sont entrés dans le cube principal le 23/09/2026 et **pas**
-    dans le cube des règlements, que son script ne sait pas encore produire
-    avec ces colonnes. Les appeler sur ce cube ferait échouer la requête. Les
-    deux appels en année de règlement passent donc `ignore_facility=True` ; le
-    jour où `build_cube_reglement.py` ajoutera les deux dimensions, ce drapeau
-    disparaît et rien d'autre ne bouge.
+    `available` nomme les colonnes du cube interrogé. Les cubes construits avant
+    le 25/11/2026 n'ont ni motif détaillé, ni C2S, ni — pour les règlements —
+    secteur et type d'établissement : filtrer dessus est alors **refusé**, jamais
+    ignoré. Une courbe « public » qui contiendrait le privé serait un chiffre faux.
     """
     if payload.start_year > payload.end_year:
         raise ValueError("La période sélectionnée est invalide.")
@@ -299,9 +308,15 @@ def cube_where(payload: FilterPayload, *, ignore_sex: bool = False,
     _in_filter(clauses, params, "c.region", payload.regions)
     _in_filter(clauses, params, "c.asu_nat", payload.insurances)
     _in_filter(clauses, params, "c.env", payload.envelopes)
-    if not ignore_facility:
-        _in_filter(clauses, params, "c.sec", payload.sectors)
-        _in_filter(clauses, params, "c.ete_typ", payload.facilities)
+    for values, column, label in (
+        (payload.sectors, "sec", "Le secteur"),
+        (payload.facilities, "ete_typ", "Le type d’établissement"),
+        (payload.motives, "exo", "Le motif d’exonération"),
+        (payload.c2s, "c2s", "La complémentaire santé solidaire"),
+    ):
+        if values and available is not None and column not in available:
+            raise ValueError(f"{label} n’existe pas dans le cube installé sur ce poste pour cette lecture.")
+        _in_filter(clauses, params, f"c.{column}", values)
     if payload.ald is not None:
         clauses.append("c.ald = ?")
         params.append(payload.ald)
@@ -340,7 +355,7 @@ def _mapped_label(dimension: str, value: Any, regions: dict[int, str]) -> str:
     if value is None:
         return "Non renseigné"
     if dimension not in ("sex", "age", "region", "insurance", "envelope", "ald",
-                         "sector", "facility"):
+                         "sector", "facility", "motive", "c2s"):
         return str(value)
     try:
         code = int(value)
@@ -351,6 +366,7 @@ def _mapped_label(dimension: str, value: Any, regions: dict[int, str]) -> str:
         "insurance": INSURANCES, "envelope": ENVELOPES,
         "ald": {0: "Hors ALD", 1: "ALD"},
         "sector": SECTORS, "facility": FACILITIES,
+        "motive": MOTIVES, "c2s": C2S,
     }
     return mappings[dimension].get(code, f"Code {code}")
 
@@ -376,7 +392,11 @@ def _analysis_metadata_cached(repo: QueryRepository, regions_key: tuple[tuple[in
     regions = dict(regions_key)
     values: dict[str, list[int]] = {}
     for key, column in (("sexes", "sexe"), ("ages", "age"), ("insurances", "asu_nat"),
-                        ("envelopes", "env"), ("sectors", "sec"), ("facilities", "ete_typ")):
+                        ("envelopes", "env"), ("sectors", "sec"), ("facilities", "ete_typ"),
+                        ("motives", "exo"), ("c2s", "c2s")):
+        if column not in repo.cube_columns:
+            values[key] = []
+            continue
         values[key] = [int(row["code"]) for row in repo.query(
             f"SELECT DISTINCT {column} AS code FROM cube WHERE {column} IS NOT NULL ORDER BY 1"
         )]
@@ -395,13 +415,16 @@ def _analysis_metadata_cached(repo: QueryRepository, regions_key: tuple[tuple[in
             "unit_label": m.unit_label,
             "invalid_grand_posts": list(POSTES_SANS_BASE) if m.key == "copayment" else [],
         } for m in METRICS.values()],
-        "dimensions": [{"key": key, "label": label} for key, (label, _) in DIMENSIONS.items()],
+        "dimensions": [{"key": key, "label": label} for key, (label, _) in DIMENSIONS.items()
+                       if key not in OPTIONAL or OPTIONAL[key] in repo.cube_columns],
         "sexes": [{"code": code, "label": SEXES.get(code, f"Sexe {code}")} for code in values["sexes"]],
         "ages": [{"code": code, "label": AGES.get(code, f"Âge {code}")} for code in values["ages"]],
         "insurances": [{"code": code, "label": INSURANCES.get(code, f"Assurance {code}")} for code in values["insurances"]],
         "envelopes": [{"code": code, "label": ENVELOPES.get(code, f"Enveloppe {code}")} for code in values["envelopes"]],
         "sectors": [{"code": code, "label": SECTORS.get(code, f"Secteur {code}")} for code in values["sectors"]],
         "facilities": [{"code": code, "label": FACILITIES.get(code, f"Type {code}")} for code in values["facilities"]],
+        "motives": [{"code": code, "label": MOTIVES.get(code, f"Motif {code}")} for code in values["motives"]],
+        "c2s": [{"code": code, "label": C2S.get(code, f"C2S {code}")} for code in values["c2s"]],
         "has_delays": repo.has_delays,
         "has_settlement": repo.has_settlement,
     }
@@ -494,7 +517,8 @@ def _extraction_query(payload: ExtractionRequest, *, include_count: bool, limit:
 def _humanize_rows(rows: list[dict[str, Any]], dimensions: list[str], regions: dict[int, str]) -> None:
     for row in rows:
         for dimension in dimensions:
-            if dimension in ("region", "age", "sex", "insurance", "envelope", "ald"):
+            if dimension in ("region", "age", "sex", "insurance", "envelope", "ald",
+                             "sector", "facility", "motive", "c2s"):
                 row[dimension] = _mapped_label(dimension, row.get(dimension), regions)
 
 

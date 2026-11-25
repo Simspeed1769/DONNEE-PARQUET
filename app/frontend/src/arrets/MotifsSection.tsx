@@ -51,7 +51,9 @@ export function MotifsSection({ metadata, routeVersion, onOpenDamir }: Props) {
   // L'ancienneté n'est dite par la nomenclature que pour la maladie.
   const activeStage = risk === "maladie" ? stage : "all";
   const years = metadata.years[basis] ?? [];
-  const activeYear = years.includes(year) ? year : years.at(-1) ?? 0;
+  // En année de soins, la dernière n'est pas entièrement réglée : on n'ouvre pas
+  // sur une baisse qui n'en est pas une.
+  const activeYear = years.includes(year) ? year : (basis === "care" ? years.at(-2) : undefined) ?? years.at(-1) ?? 0;
 
   useEffect(() => {
     const controller = new AbortController();

@@ -57,6 +57,8 @@ const BREAKDOWN_FIELD: Record<string, keyof AdvancedFilters> = {
   ald: "ald",
   sector: "sectors",
   facility: "facilities",
+  motive: "motives",
+  c2s: "c2s",
 };
 
 /** Les champs qu'une série tirée d'une modalité peut redéfinir. Une série
@@ -67,7 +69,7 @@ export function lockedField(breakdown: string, free: boolean): keyof AdvancedFil
 
 const ARRAY_FIELDS = [
   "service_codes", "sexes", "ages", "regions", "insurances", "envelopes",
-  "sectors", "facilities",
+  "sectors", "facilities", "motives", "c2s",
 ] as const;
 
 /** Le périmètre de départ d'une série tirée d'une modalité.
@@ -214,6 +216,15 @@ export function scopeChips(scope: SeriesScope | undefined, base: AdvancedFilters
       field: "facilities",
       text: named(scope.facilities, metadata.facilities, (count) => `${count} types d’établissement`),
     });
+  }
+  if (differs("motives") && scope.motives.length) {
+    chips.push({
+      field: "motives",
+      text: named(scope.motives, metadata.motives, (count) => `${count} motifs d’exonération`),
+    });
+  }
+  if (differs("c2s") && scope.c2s.length) {
+    chips.push({ field: "c2s", text: named(scope.c2s, metadata.c2s, (count) => `${count} modalités de C2S`) });
   }
   if (scope.ald !== base.ald && scope.ald !== null) {
     chips.push({ field: "ald", text: scope.ald ? "ALD" : "hors ALD" });

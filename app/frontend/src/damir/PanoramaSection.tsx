@@ -104,6 +104,8 @@ function scopeSummary(metadata: Metadata, filters: AdvancedFilters,
           (count) => `${count} modalités de sexe`),
     filters.sub_post ?? filters.post ?? filters.grand_post ?? null,
     filters.ald === null ? null : filters.ald ? "ALD uniquement" : "hors ALD",
+    filters.motives.length ? named(filters.motives, metadata.motives, "", (count) => `${count} motifs d’exonération`) : null,
+    filters.c2s.length ? named(filters.c2s, metadata.c2s, "", (count) => `${count} modalités de C2S`) : null,
   ].filter((part): part is string => Boolean(part)).join(" · ");
 }
 

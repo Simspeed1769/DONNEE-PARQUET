@@ -246,9 +246,13 @@ l'application** : `data/` est en lecture seule au runtime.
 | Fichier | Taille | Lignes | Colonnes |
 |---|---:|---:|---|
 | `cube_damir.parquet` | *absent* | — | le cube brut au grain mois. Il a servi le 23/09/2026 à fabriquer le compact, puis a été retiré du poste : 2,02 Go que plus aucune requête ne lit. `tools/build_cube_damir.py` le refabrique au besoin. |
-| `cube_damir_compact.parquet` | 226 Mo | **9 834 443** | 18 : `soi_ann, prs_nat, asu_nat, age, sexe, region, env, ald, sec, ete_typ, rem, bse, dep, depas, qte, rem_ref, bse_ref, rem_neg` |
+| `cube_damir_compact.parquet` | 518 Mo | **20 063 458** | 21 : `soi_ann, prs_nat, asu_nat, age, sexe, region, env, ald, sec, ete_typ, exo, c2s, rem, bse, dep, depas, qte, rem_ref, bse_ref, rem_neg, nbr`. V5 du 25/11/2026 |
 | `cube_delais.parquet` | 13 Mo | **1 821 268** | 5 : `soi_ann, soi_moi, flx, prs_nat, rem` |
-| `cube_reglement.parquet` | 116 Mo | **5 526 096** | 15 : `flx_ann`, puis les dimensions du compact **sauf `sec` et `ete_typ`**, que son script ne produit pas encore — d'où `ignore_facility=True` dans `cube_where` |
+| `cube_reglement.parquet` | 502 Mo | **19 429 672** | 21 : `flx_ann`, puis toutes les dimensions du compact. V5 |
+| `cube_arrets.parquet` | 251 Mo | **14 207 960** | indemnités journalières et pensions d'invalidité, 20 variables (optionnel) |
+| `cube_tarif.parquet` | 1 182 Mo | **48 285 544** | soins : taux, type de remboursement, motif, C2S, spécialité (optionnel) |
+| `cube_praticiens.parquet` | 599 Mo | **23 972 257** | soins : exécutants, prescripteurs, parcours (optionnel) |
+| `cube_etablissements.parquet` | 511 Mo | **21 161 701** | soins en établissement : catégorie, discipline, tarification (optionnel) |
 | `pathologies/effectifs.parquet` | 49 Mo | **5 796 000** | 16, dont `ntop` (patients), `npop` (population de référence), `dept`, `cla_age_5` |
 | `csp/csp_core.parquet` | 12,7 Mo | **696 159** | 20, dont `effectif` (pondéré IPONDI), `population_reference` |
 | `population/population.parquet` | 93 Ko | **33 480** | 9, dont `age_90_plus_agrege` |
@@ -257,7 +261,8 @@ l'application** : `data/` est en lecture seule au runtime.
 | `prs_nat_transco.csv` | 152 Ko | **1 630** | `prs_nat, libelle, grand_poste, poste, sous_poste` |
 | `pathologies/regions.geojson` | 1,1 Mo | — | fond de carte régional |
 
-`data/` pèse **413 Mo** dans cet état. L'application n'ouvre jamais le cube
+`data/` pèse environ **3,6 Go** dans cet état (`data/anciens/` et `cube_parts3/` non compris). Les cubes V5
+sont fabriqués par `Cube/`, hors de ce poste, et hors git. L'application n'ouvre jamais le cube
 brut : toutes ses vues sont posées sur le compact. Le brut ne sert qu'aux
 scripts de `tools/`, hors runtime.
 
@@ -403,12 +408,17 @@ renvoie `None` / `null`, jamais 0.**
 | `gross_reimbursed` | Remboursé hors régularisations | Avancé | ✅ | — |
 | `negative_share` | Part des régularisations | Avancé | ❌ | — |
 
-### Les treize dimensions de découpage
+### Les quinze dimensions de découpage
 
 `year` · `grand_post` · `post` · `sub_post` · `service` · `region` · `age` ·
-`sex` · `insurance` · `envelope` · `ald` · `sector` · `facility`.
+`sex` · `insurance` · `envelope` · `ald` · `motive` · `c2s` · `sector` · `facility`.
 
-Les deux dernières sont entrées le 23/09/2026. `sector` (`c.sec`) sépare public
+`motive` (`c.exo`, motif d'exonération complet) et `c2s` (`c.c2s`) sont entrées
+le 25/11/2026, en filtre, en axe de Comparer, au Tableau et à l'extraction.
+Elles ne sont offertes que si le cube porte leur colonne (`OPTIONAL`). Les
+libellés de tous les codes vivent dans `modalites.py`.
+
+`sector` et `facility` sont entrées le 23/09/2026. `sector` (`c.sec`) sépare public
 et privé, `facility` (`c.ete_typ`) donne le type d'établissement exécutant.
 
 > ⚠️ **« Privé » n'est pas « clinique privée ».** La modalité privée de
@@ -444,7 +454,9 @@ service    → c.prs_nat  (+ jointure libellé)
 ### Filtrage : SQL paramétré, sans exception
 
 `cube_where(payload)` (`analysis.py:168`) construit un `WHERE` **paramétré**
-(`?`), jamais par concaténation de valeurs utilisateur. Deux options :
+(`?`), jamais par concaténation de valeurs utilisateur. `available` nomme les
+colonnes du cube interrogé : un filtre sur une colonne absente est **refusé**,
+jamais ignoré. Deux options :
 `ignore_sex` et `exclude_base_less` (ce dernier retire les postes sans base de
 remboursement quand la mesure est le ticket modérateur).
 
@@ -594,6 +606,9 @@ et `immutable, max-age=31536000` sur `/assets/`.
 | `POST /api/time-basis` | les quatre mesures par année de règlement AMO | `lru_cache(32)` |
 | `POST /api/reliability` | cadence de liquidation du périmètre de prestations : courbe, seuils, part liquidée et part réglée dans l'année | `lru_cache(64)` |
 | `POST /api/pivot` | le croisé à deux dimensions : composantes brutes + formules | `lru_cache(32)` |
+| `GET /api/detail/meta` | les bases détaillées présentes, leurs variables et leurs modalités | `lru_cache(1)` + **cache disque** (7 s à froid) |
+| `POST /api/detail/view` | une variable par année, ou deux croisées : composantes + formules | `lru_cache(64)` |
+| `POST /api/detail/extraction/preview` · `.csv` · `.xlsx` | l'extraction d'une base détaillée | — |
 | `POST /api/ranking` | le classement d'un périmètre au niveau poste, sous-poste ou prestation : composantes par ligne et par type d'établissement, sans plafond de cellules | `lru_cache(32)` |
 
 Astuce notable sur `/api/explore/options` : la clé de cache neutralise `query`
@@ -981,7 +996,7 @@ l'autre : changer de section est un changement de question, pas de sujet.
 
 ### 10.1 DAMIR — `pages/DamirPage.tsx`
 
-Coquille à deux sections. Elle possède l'état partagé (`filters`, `measureKey`,
+Coquille à trois sections. Elle possède l'état partagé (`filters`, `measureKey`,
 `section`) et normalise les anciens paramètres d'URL **avant** que quoi que ce
 soit ne les lise (`damir/legacyCompare.ts`) : un lien vers l'ancienne
 « comparaison des prestations » ou l'ancienne « comparaison libre » rouvre
@@ -990,6 +1005,17 @@ Comparer dans le même état, pas une page vide.
 En-tête : amorce « Open DAMIR · Assurance Maladie », titre, puce de statut
 (`{année} · en consolidation` si l'année de fin dépasse la consolidation), lien
 « Données & méthode → ».
+
+#### Variables (`damir/DetailSection.tsx`, `damir/detail.ts`, `backend/app/detail.py`)
+
+Les variables que le cube principal ne porte pas, depuis les quatre cubes
+détaillés. **Une base à la fois** : taux et remboursement, praticiens et
+prescripteurs, établissements, indemnités journalières. Trois lectures —
+répartition (avec carte sur les régions, camembert jusqu'à huit modalités
+additives), évolution, croisement de deux variables. Période et prestations sont
+celles de DAMIR ; les filtres de population ne suivent pas, et c'est dit.
+L'onglet n'existe que si un cube détaillé est sur le poste. Une variable à
+modalité unique n'est pas offerte. Mesure propre à ces bases : le dénombrement.
 
 #### Panorama (`damir/PanoramaSection.tsx`, 511 l.)
 
@@ -1296,8 +1322,8 @@ jamais, la première contenant le second.
 `backend/app/arrets_damir.py`) : les IJ dans Open DAMIR, depuis
 `data/cube_arrets.parquet` (optionnel, fabriqué par `Cube/construire_cube.py`).
 Dix lectures, tout s’y croise. Filtres propres à la section : le champ diffère
-de celui du Panorama. Écrit et testé sur un cube factice le 24/11/2026 ; **à
-contrôler sur le vrai cube à son arrivée**, temps de réponse compris.
+de celui du Panorama. Contrôlé sur le vrai cube le 25/11/2026 : tous les codes
+ont un libellé, réponse en 0,7 s.
 
 ### 10.6 Croisements — `pages/CorrelationsPage.tsx` + `correlations/GuidedPanel.tsx`
 
@@ -1389,7 +1415,8 @@ brutes pour un tableur ; le Tableau donne un agrégat lisible à l'écran.
 
 ### 10.8 Extraire — `pages/ExtractionPage.tsx` (552 l.)
 
-**Cinq sources** au choix : DAMIR, Pathologies, CSP, Population, Mortalité.
+**Sept sources** au choix : DAMIR, Pathologies, CSP, Population, Mortalité, Arrêts
+de travail, DAMIR détaillé (les quatre bases de la section Variables).
 Chacune expose ses dimensions et ses mesures ; l'écran affiche un **aperçu
 paginé** (40 lignes par page, 500 lignes demandées au serveur) puis produit un
 **CSV** ou un **Excel auto-documenté**.

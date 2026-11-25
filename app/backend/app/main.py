@@ -69,6 +69,19 @@ from .arrets import (
     arrets_overview,
 )
 from .arrets_damir import IjOverviewRequest, ij_metadata, ij_overview
+from .detail import (
+    ACTS,
+    BASES as DETAIL_BASES,
+    DetailExtractionRequest,
+    DetailRequest,
+    detail_dimensions,
+    detail_extraction_columns,
+    detail_extraction_preview,
+    detail_extraction_rows,
+    detail_limits,
+    detail_metadata,
+    detail_view,
+)
 from .mortality import (
     MORTALITY_DIMENSIONS,
     MORTALITY_GROUPS,
@@ -178,7 +191,8 @@ DISK_CACHE = DiskCache(CACHE_DIR)
 #: 23/09/2026 : `cube_size_bytes` mesure désormais le cube réellement lu, et
 #: non plus le cube brut, qui peut être absent. Le champ change de sens, donc
 #: le schéma change.
-METADATA_SCHEMA = 6
+#: 25/11/2026 : motif d'exonération détaillé et C2S, libellé « Outre-mer ».
+METADATA_SCHEMA = 7
 
 
 def _build_metadata() -> dict[str, Any]:
@@ -537,6 +551,75 @@ def ij_overview_view(payload: IjOverviewRequest) -> dict[str, Any]:
         return ij_overview(repository, payload)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/api/detail/meta")
+@lru_cache(maxsize=1)
+def detail_metadata_view() -> dict[str, Any]:
+    # Une quarantaine de balayages : le cache disque évite de les repayer, et
+    # l'empreinte des cubes l'invalide dès que l'un d'eux change.
+    paths = [*repository.detail_paths.values(), TRANSCO_PATH]
+    return DISK_CACHE.get_or_build(
+        "detail", f"v{METADATA_SCHEMA}-{fingerprint(paths)}", lambda: detail_metadata(repository))
+
+
+@lru_cache(maxsize=64)
+def _detail_cached(payload_json: str) -> dict[str, Any]:
+    return detail_view(repository, DetailRequest.model_validate_json(payload_json))
+
+
+@app.post("/api/detail/view")
+def detail_view_route(payload: DetailRequest) -> dict[str, Any]:
+    try:
+        return _detail_cached(payload.model_dump_json())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/detail/extraction/preview")
+def detail_extraction_preview_view(payload: DetailExtractionRequest) -> dict[str, Any]:
+    try:
+        return detail_extraction_preview(repository, payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+def _detail_spec(payload: DetailExtractionRequest) -> ExportSpec:
+    try:
+        rows = detail_extraction_rows(repository, payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    labels = detail_dimensions(DETAIL_BASES[payload.base])
+    measures = {**{key: metric.label for key, metric in METRICS.items()}, "acts": ACTS["label"]}
+    return ExportSpec(
+        filename=f"damir_{payload.base}_extraction",
+        columns=detail_extraction_columns(payload),
+        rows=rows,
+        percent_format="0.0",
+        metadata=[
+            *metadata_header("Open DAMIR, Assurance Maladie"),
+            ["Base", DETAIL_BASES[payload.base].label],
+            ["Période", f"{payload.start_year}–{payload.end_year}, année de soins"],
+            ["Prestations", payload.sub_post or payload.post or payload.grand_post or "Toutes"],
+            ["Codes prestation", ", ".join(map(str, payload.service_codes)) or "Tous"],
+            *(["Filtre", f"{labels[key]} : codes {', '.join(map(str, codes))}"]
+              for key, codes in payload.filters.items() if codes),
+            ["Dimensions", ", ".join(labels[key] for key in payload.dimensions)],
+            ["Mesures", ", ".join(measures[key] for key in payload.measures)],
+            ["Valeurs absentes", "« Non renseigné » est une modalité à part entière, jamais répartie."],
+            *(["Réserve", limit] for limit in detail_limits(payload)),
+        ],
+    )
+
+
+@app.post("/api/detail/extraction.csv")
+def detail_extraction_csv(payload: DetailExtractionRequest) -> StreamingResponse:
+    return csv_response(_detail_spec(payload))
+
+
+@app.post("/api/detail/extraction.xlsx")
+def detail_extraction_xlsx(payload: DetailExtractionRequest) -> StreamingResponse:
+    return xlsx_response(_detail_spec(payload))
 
 
 @app.post("/api/arrets/extraction/preview")

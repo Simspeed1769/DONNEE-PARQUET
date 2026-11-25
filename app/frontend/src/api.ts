@@ -22,6 +22,7 @@ import type {
 } from "./types";
 import type { ArretsMetadata, ArretsOverview } from "./arrets/model";
 import type { IjMetadata, IjOverview } from "./arrets/motifs";
+import type { DetailExtractionRequest, DetailMetadata, DetailRequest, DetailView } from "./damir/detail";
 import type { ExploreResponse } from "./explore/model";
 import type { PanoramaResponse } from "./panorama/model";
 import type { PivotResponse } from "./pivot/model";
@@ -384,6 +385,18 @@ export function getIjOverview(
   return post<IjOverview>("/api/arrets/damir/overview", payload, signal);
 }
 
+export function getDetailMetadata(signal?: AbortSignal): Promise<DetailMetadata> {
+  return request<DetailMetadata>("/api/detail/meta", signal);
+}
+
+export function getDetailView(payload: DetailRequest, signal?: AbortSignal): Promise<DetailView> {
+  return post<DetailView>("/api/detail/view", payload, signal);
+}
+
+export function getDetailExtractionPreview(payload: DetailExtractionRequest, signal?: AbortSignal): Promise<ExtractionPreview> {
+  return post<ExtractionPreview>("/api/detail/extraction/preview", payload, signal);
+}
+
 export function getArretsExtractionPreview(payload: ArretsExtractionRequest, signal?: AbortSignal): Promise<ExtractionPreview> {
   return post<ExtractionPreview>("/api/arrets/extraction/preview", payload, signal);
 }
@@ -403,6 +416,27 @@ export async function downloadArretsExtraction(format: "csv" | "xlsx", payload: 
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = `arrets_de_travail_extraction.${format}`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
+export async function downloadDetailExtraction(format: "csv" | "xlsx", payload: DetailExtractionRequest): Promise<void> {
+  const response = await fetch(`/api/detail/extraction.${format}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new Error(data?.detail ?? "L’export Arrêts de travail n’a pas pu être généré.");
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `damir_variables_extraction.${format}`;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();

@@ -75,10 +75,10 @@ class PageErrorBoundary extends Component<{ children: ReactNode }, { message: st
 }
 
 type IconName = "explore" | "map" | "chart" | "grid" | "download" | "book" | "panel" | "link";
-type ExtractionSource = "damir" | "pathologies" | "csp" | "mortality" | "population" | "arrets";
+type ExtractionSource = "damir" | "pathologies" | "csp" | "mortality" | "population" | "arrets" | "detail";
 
 function extractionSourceOf(value: string | null): ExtractionSource {
-  return (["pathologies", "csp", "mortality", "population", "arrets"] as const).find((item) => item === value) ?? "damir";
+  return (["pathologies", "csp", "mortality", "population", "arrets", "detail"] as const).find((item) => item === value) ?? "damir";
 }
 
 function Icon({ name }: { name: IconName }) {

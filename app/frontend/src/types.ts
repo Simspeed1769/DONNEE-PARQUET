@@ -71,6 +71,9 @@ export type Metadata = {
   envelopes: CodeOption[];
   sectors: CodeOption[];
   facilities: CodeOption[];
+  /** Vides quand le cube installé ne porte pas ces colonnes. */
+  motives: CodeOption[];
+  c2s: CodeOption[];
   has_delays: boolean;
   has_settlement: boolean;
   reliability: Reliability;
@@ -91,6 +94,8 @@ export type AdvancedFilters = {
   envelopes: number[];
   sectors: number[];
   facilities: number[];
+  motives: number[];
+  c2s: number[];
   ald: number | null;
 };
 

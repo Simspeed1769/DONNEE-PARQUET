@@ -43,6 +43,8 @@ export function defaultAdvancedFilters(metadata: Metadata): AdvancedFilters {
     envelopes: [],
     sectors: [],
     facilities: [],
+    motives: [],
+    c2s: [],
     ald: null,
   };
 }
@@ -88,7 +90,7 @@ export function AdvancedFilterPanel({
     if (!hidden.has("grand_post") && !disabled.has("grand_post") && value.grand_post) count += 1;
     if (!hidden.has("post") && !disabled.has("post") && value.post) count += 1;
     if (!hidden.has("sub_post") && !disabled.has("sub_post") && value.sub_post) count += 1;
-    (["service_codes", "sexes", "ages", "regions", "insurances", "envelopes", "sectors", "facilities"] as FilterField[]).forEach((field) => {
+    (["service_codes", "sexes", "ages", "regions", "insurances", "envelopes", "sectors", "facilities", "motives", "c2s"] as FilterField[]).forEach((field) => {
       const values = value[field];
       if (!hidden.has(field) && !disabled.has(field) && Array.isArray(values) && values.length) count += 1;
     });
@@ -125,8 +127,12 @@ export function AdvancedFilterPanel({
         return <MultiSelect key={field} label="Secteur" options={metadata.sectors.map((item) => ({ value: item.code, label: item.label }))} value={value.sectors} onChange={(sectors) => patch({ sectors })} disabled={disabled.has("sectors")} />;
       case "facilities":
         return <MultiSelect key={field} label="Type d’établissement" options={metadata.facilities.map((item) => ({ value: item.code, label: item.label }))} value={value.facilities} onChange={(facilities) => patch({ facilities })} disabled={disabled.has("facilities")} />;
+      case "motives":
+        return metadata.motives.length ? <MultiSelect key={field} label="Motif d’exonération" options={metadata.motives.map((item) => ({ value: item.code, label: item.label }))} value={value.motives} onChange={(motives) => patch({ motives })} disabled={disabled.has("motives")} /> : null;
+      case "c2s":
+        return metadata.c2s.length ? <MultiSelect key={field} label="Complémentaire santé solidaire" options={metadata.c2s.map((item) => ({ value: item.code, label: item.label }))} value={value.c2s} onChange={(c2s) => patch({ c2s })} disabled={disabled.has("c2s")} /> : null;
       case "ald":
-        return <ChoiceSelect key={field} label="Motif d’exonération" disabled={disabled.has("ald")} value={value.ald === null ? "" : String(value.ald)} onChange={(next) => patch({ ald: next === "" ? null : Number(next) })} options={[{ value: "", label: "Tous les motifs" }, { value: "1", label: "ALD" }, { value: "0", label: "Hors ALD" }]} />;
+        return <ChoiceSelect key={field} label="ALD exonérante" disabled={disabled.has("ald")} value={value.ald === null ? "" : String(value.ald)} onChange={(next) => patch({ ald: next === "" ? null : Number(next) })} options={[{ value: "", label: "ALD ou non" }, { value: "1", label: "ALD" }, { value: "0", label: "Hors ALD" }]} />;
       default:
         return null;
     }
@@ -136,7 +142,7 @@ export function AdvancedFilterPanel({
    *  s'attend à les lire, simplement plus bas. */
   const FOLD_ORDER: FilterField[] = [
     "grand_post", "post", "sub_post", "service_codes",
-    "sexes", "ages", "regions", "insurances", "envelopes", "sectors", "facilities", "ald",
+    "sexes", "ages", "regions", "insurances", "envelopes", "sectors", "facilities", "ald", "motives", "c2s",
   ];
   const extraFields = <>{FOLD_ORDER.filter((field) => folded.has(field)).map(fieldNode)}</>;
 
@@ -172,7 +178,7 @@ export function AdvancedFilterPanel({
         /> : null}
       </section> : null}
 
-      {(["sexes", "ages", "regions", "insurances", "envelopes", "sectors", "facilities", "ald"] as FilterField[])
+      {(["sexes", "ages", "regions", "insurances", "envelopes", "sectors", "facilities", "ald", "motives", "c2s"] as FilterField[])
         .some((field) => !hidden.has(field) && !folded.has(field)) ? <section className="filter-section">
         <div className="filter-section-title"><strong>Population</strong></div>
         {!hidden.has("sexes") && !folded.has("sexes") ? <MultiSelect label="Sexe" options={metadata.sexes.map((item) => ({ value: item.code, label: item.label }))} value={value.sexes} onChange={(sexes) => patch({ sexes })} disabled={disabled.has("sexes")} /> : null}
@@ -180,6 +186,7 @@ export function AdvancedFilterPanel({
         {!hidden.has("regions") && !folded.has("regions") ? <MultiSelect label="Territoire" options={metadata.regions.map((item) => ({ value: item.code, label: item.label }))} value={value.regions} onChange={(regions) => patch({ regions })} disabled={disabled.has("regions")} /> : null}
         {!hidden.has("sectors") && !folded.has("sectors") ? <MultiSelect label="Secteur" options={metadata.sectors.map((item) => ({ value: item.code, label: item.label }))} value={value.sectors} onChange={(sectors) => patch({ sectors })} disabled={disabled.has("sectors")} /> : null}
         {!hidden.has("facilities") && !folded.has("facilities") ? <MultiSelect label="Type d’établissement" options={metadata.facilities.map((item) => ({ value: item.code, label: item.label }))} value={value.facilities} onChange={(facilities) => patch({ facilities })} disabled={disabled.has("facilities")} /> : null}
+        {(["ald", "motives", "c2s"] as FilterField[]).filter((field) => !hidden.has(field) && !folded.has(field)).map(fieldNode)}
         {folded.size ? null : extraFields}
       </section> : null}
 
