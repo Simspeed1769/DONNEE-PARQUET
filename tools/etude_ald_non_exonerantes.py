@@ -139,13 +139,13 @@ for year, amount, share, unit in rows(
 
 # ---------------------------------------------------------------- 2. paramètres
 par = sheet("Paramètres", "Les paramètres (cellules jaunes : à modifier)", [64, 16, 16, 16, 60])
-header(par, 3, ["Paramètre", "Bas", "Central", "Haut", "D’où vient la valeur"])
+header(par, 3, ["Paramètre", "Minimum Cnam", "Contrôle DAMIR", "Retenu (Cnam)", "D’où vient la valeur"])
 par["A4"] = "Part des ALD non exonérantes dans les journées au-delà d’un an"
-for ref, value in (("B4", 0.64), ("C4", 0.68), ("D4", 0.75)):
+for ref, value in (("B4", "='Part non exonérante'!B28"), ("C4", 0.68), ("D4", 0.75)):
     put(par, ref, value, P1, INPUT)
-par["E4"] = "Feuille « Part non exonérante » : trois méthodes indépendantes"
-par["A5"] = "Scénario affiché (1 bas, 2 central, 3 haut)"
-put(par, "B5", 2, "0", INPUT)
+par["E4"] = "Feuille « Part non exonérante ». Retenu : le rapport publié par la Cnam, qui compare les deux seuls groupes restants"
+par["A5"] = "Scénario affiché (1 minimum Cnam, 2 contrôle DAMIR, 3 retenu)"
+put(par, "B5", 3, "0", INPUT)
 par["A6"] = "Part retenue"
 put(par, "B6", "=CHOOSE(B5,B4,C4,D4)", P1, KEY, True)
 par["A8"] = "Date d’effet, lecture large : arrêts commencés à partir de"
@@ -169,9 +169,6 @@ par["E14"] = "Annexe 5 PLFSS 2027 : effet prix 2027 de 2,4 %, supérieur d’un 
 par["A15"] = "Prix de la journée, 2027 et après"
 put(par, "B15", 0.022, P1, INPUT)
 par["E15"] = "Annexe 5 PLFSS 2027 : IJ maladie de plus de 3 mois"
-par["A16"] = "Part du brut qui reste une économie nette"
-put(par, "B16", "=Contrôles!D12", P1, INPUT)
-par["E16"] = "Calée sur l’étude d’impact du PLFSS 2026 (600 M€ la 3e année) : feuille Contrôles"
 par["A17"] = "Couverture du champ ameli par rapport à DAMIR tous régimes (2024)"
 put(par, "B17", 0.91, P1, INPUT)
 par["E17"] = "10 885 M€ ameli contre 11 921 M€ DAMIR ; sert seulement à l’extension tous régimes"
@@ -214,11 +211,15 @@ put(share, "B20", "=B17*B19+C17*C19", P1, KEY, True)
 share["A21"] = "Part pondérée, arrêts terminés"
 put(share, "B21", "=B18*B19+C18*C19", P1, KEY, True)
 share["A22"] = "Limite : on ne sait pas si la Cnam compte les arrêts terminés ou tous les arrêts ; les deux sont donnés."
-put(share, "A24", "Retenu : bas 64 %, central 68 %, haut 75 %", bold=True)
-share["A25"] = ("Le bas est le bas de la méthode C (exonérantes à +2 %, arrêts terminés : 63,9 %) ; le central est la méthode A, entourée par C ; "
-                "le haut est la méthode B.")
+put(share, "A24", "Retenu : 75 % (méthode B). Contrôle DAMIR : 68 %. Minimum : méthode D", bold=True)
+share["A25"] = ("La méthode B est publiée et compare exonérantes et non exonérantes, les deux groupes qui restent après un an ; mais toutes durées. "
+                "La méthode A contient des arrêts sans ALD. La méthode C dépend d’une croissance choisie (64 à 68 %).")
 share["A25"].alignment = WRAP
 share.row_dimensions[25].height = 34
+put(share, "A27", "Méthode D · Minimum : tout l’exonérant de la Cnam (3,17 Md€ ÷ 3) placé dans les arrêts de plus d’un an (ameli 2023)", bold=True)
+put(share, "B28", f"=1-(3170000000/3)/(Données!F{at[(2023, '366-731')]}+Données!F{at[(2023, '732 et +')]})", P1, KEY, True)
+share["A28"] = "Minimum de la part non exonérante"
+share["A29"] = "Limite : suppose le même champ chez la Cnam et ameli. DAMIR compte plus d’exonérant (1 596 M€ au-delà de 3 mois), ce qui abaisserait ce minimum."
 
 # ---------------------------------------------------------------- 4. calcul
 calc = sheet("Calcul", "De la dépense totale à l’enjeu de la réforme (régime général, 2024)", [66, 18, 18, 18, 46])
@@ -325,23 +326,19 @@ for col, year in zip(cols, years):
     put(res, f"{col}5", f"=AVERAGE('Montée en charge'!E{s}:E{e})", P1)
 header(res, 7, ["Brut, M€ et volumes 2024, scénario choisi", *map(str, years)])
 res["A8"], res["A9"] = "Lecture large", "Lecture stricte"
-header(res, 11, ["Net (calé sur l’étude d’impact), M€ 2024", *map(str, years)])
-res["A12"], res["A13"] = "Lecture large", "Lecture stricte"
 header(res, 15, ["Brut projeté, M€ courants", *map(str, years)])
 res["A16"] = "Facteur volume × prix depuis 2024"
 res["A17"], res["A18"] = "Lecture large", "Lecture stricte"
 for index, (col, year) in enumerate(zip(cols, years)):
-    for source, gross, net, projected in ((4, 8, 12, 17), (5, 9, 13, 18)):
+    for source, gross, projected in ((4, 8, 17), (5, 9, 18)):
         put(res, f"{col}{gross}", f"=Calcul!$D$12/1000000*{col}{source}", M)
-        put(res, f"{col}{net}", f"={col}{gross}*Paramètres!$B$16", M)
         put(res, f"{col}{projected}", f"={col}{gross}*{col}16", M)
     put(res, f"{col}16", f"=(1+Paramètres!$B$12)^({year}-2024)*(1+Paramètres!$B$13)*(1+Paramètres!$B$14)"
                          f"*(1+Paramètres!$B$15)^{max(year - 2026, 0)}", "0.000")
-header(res, 20, ["Régime permanent, M€ 2024", "Bas", "Central", "Haut"])
-res["A21"], res["A22"], res["A23"] = "Brut (journées, régime permanent)", "Net calé sur l’étude d’impact", "Brut, borne haute des journées (stock)"
+header(res, 20, ["Régime permanent, M€ 2024", "Minimum Cnam", "Contrôle DAMIR", "Retenu (Cnam)"])
+res["A21"], res["A23"] = "Brut (journées, régime permanent)", "Brut, borne haute des journées (stock)"
 for col in "BCD":
     put(res, f"{col}21", f"=Calcul!$D$10*Paramètres!{col}4/1000000", M, KEY, True)
-    put(res, f"{col}22", f"={col}21*Paramètres!$B$16", M)
     put(res, f"{col}23", f"=Calcul!$D$18*Paramètres!{col}4/1000000", M)
 
 # ---------------------------------------------------------------- 7. prévoyance
@@ -367,13 +364,11 @@ prev["A18"] = "Contrôle : 100 %"
 prev["A19"] = "Part des montants couverts par un contrat"
 prev["A20"] = "Charge de l’assureur pour 100 M€ d’IJ supprimées (M€)"
 prev["A21"] = "Sur l’enjeu brut en régime permanent, scénario choisi (M€ 2024)"
-prev["A22"] = "Sur l’enjeu net en régime permanent (M€ 2024)"
 for col in "BCD":
     put(prev, f"{col}18", f"=SUM({col}15:{col}17)", "0%")
     put(prev, f"{col}19", 0.7, "0%", INPUT)
     put(prev, f"{col}20", f"=100*{col}19*({col}15*$B$10+{col}16*$B$11+{col}17*$B$12)", "0.0", KEY, True)
     put(prev, f"{col}21", f"={col}20/100*Calcul!$D$12/1000000", M)
-    put(prev, f"{col}22", f"={col}21*Paramètres!$B$16", M)
 prev["A24"] = "Non compris : la bascule anticipée en invalidité (rente plus tôt, et peut-être plus longue), l’effet sur les provisions, le retour à l’emploi."
 
 # ---------------------------------------------------------------- 8. profil
@@ -431,8 +426,8 @@ for col, year in zip("BCD", (2026, 2027, 2028)):
             x = f"MAX(DATE({year},{month},15)-DATE({origin.year},{origin.month},{origin.day})-365,0)"
             parts.append(f"((1-EXP(-Calcul!$B$24*MIN({x},366)))/Calcul!$B$24"
                          f"+Calcul!$B$21*(1-EXP(-Calcul!$B$25*MAX(MIN({x},730)-366,0)))/Calcul!$B$25)")
-        put(ctl, f"{col}{row}", f"=Calcul!$D$10*Paramètres!$C$4/1000000*({'+'.join(parts)})/12/Calcul!$B$26", M)
-ctl["E6"] = "Scénario central"
+        put(ctl, f"{col}{row}", f"=Calcul!$D$10*Paramètres!$D$4/1000000*({'+'.join(parts)})/12/Calcul!$B$26", M)
+ctl["E6"] = "Part retenue (75 %), euros 2024"
 ctl["A9"] = "Le chiffrage officiel tient-il entre nos deux lectures ?"
 for col in "BCD":
     put(ctl, f"{col}9", f'=IF(AND({col}5>={col}7,{col}5<={col}6),"entre les deux",IF({col}5<{col}7,"en dessous","au-dessus"))')
@@ -441,9 +436,9 @@ ctl["A11"] = "Officiel / brut, lecture stricte"
 for col in "BCD":
     put(ctl, f"{col}10", f"={col}5/{col}6", P1)
     put(ctl, f"{col}11", f'=IF({col}7<1,"",{col}5/{col}7)', P1)
-ctl["A12"] = "Part nette retenue (moyenne des deux lectures, 3e année)"
-put(ctl, "D12", "=AVERAGE(D10:D11)", P1, KEY, True)
-ctl["E12"] = "L’écart n’est pas expliqué par la source : invalidité, requalification, reprise ?"
+ctl["A12"] = "Officiel / brut projeté en euros courants (moyenne des deux lectures, 3e année)"
+put(ctl, "D12", "=AVERAGE(D10:D11)/Résultats!D16", P1)
+ctl["E12"] = "Diagnostic, jamais appliqué au résultat : l’écart n’est pas expliqué (invalidité, part, adaptation, périmètre ?)"
 put(ctl, "A14", "PLFSS 2027, annexe 5 : économie 2027 sur les IJ (M€)", bold=True)
 put(ctl, "B14", 100, M, INPUT)
 ctl["A15"] = "Notre modèle 2027, brut : lecture stricte puis large (scénario choisi)"
@@ -457,7 +452,7 @@ ctl["E19"] = "Doit rester sous 1 jour"
 ctl["A20"] = "Motifs DAMIR : la somme des lignes redonne le total"
 put(ctl, "B20", f"=SUM(Données!C{first}:C{last})", P1)
 ctl["A21"] = "Plancher de la part non exonérante que suppose le chiffrage officiel (600 M€ la 3e année)"
-put(ctl, "B21", "=D5/(D6/Paramètres!C4)", P1); put(ctl, "C21", "=D5/(D7/Paramètres!C4)", P1)
+put(ctl, "B21", "=D5/(D6/Paramètres!D4)", P1); put(ctl, "C21", "=D5/(D7/Paramètres!D4)", P1)
 ctl["E21"] = "En dessous, l’État économiserait plus que ce qui est payé"
 ctl["A22"] = "Cour des comptes : 756 M€ « au-delà de deux ans » en 2022. Série ameli, arrêts ≥ 732 j : 2021 puis 2022 (M€)"
 put(ctl, "B22", ameli[(2021, "732 et +")][4] / 1e6, D1); put(ctl, "C22", ameli[(2022, "732 et +")][4] / 1e6, D1)
@@ -484,16 +479,16 @@ for offset, entry in enumerate((
 for row, text in enumerate((
     "Question : combien la Sécurité sociale cesse-t-elle de payer quand l’indemnisation des ALD non exonérantes passe de 3 ans à 1 an ?",
     "",
-    "Chemin : dépense des arrêts de plus d’un an (ameli) → journées au-delà du 365e jour → part non exonérante (3 méthodes) → montée en charge → net officiel → prévoyance.",
+    "Chemin : dépense des arrêts de plus d’un an (ameli) → journées au-delà du 365e jour → part non exonérante (4 méthodes) → montée en charge → prévoyance.",
     "Cellules jaunes : valeurs à modifier (paramètres ou chiffres cités). Cellules roses : résultats clés. Tout le reste est une formule.",
-    "Paramètres!B5 change le scénario affiché : 1 bas, 2 central, 3 haut.",
+    "Paramètres!B5 change le scénario affiché : 1 minimum Cnam, 2 contrôle DAMIR, 3 retenu.",
     "",
     "Ce que le calcul ne dit pas :",
     "· Le code 47 (ALD non exonérante) est vide dans Open DAMIR : la part est estimée, jamais observée.",
     "· Régime général hors indépendants. L’extension tous régimes est une règle de trois.",
     "· Un an de date à date est rapporté à 365 journées ; un arrêt coupé par une courte reprise compte pour deux dans ameli, et échappe alors au seuil.",
     "· Le temps partiel thérapeutique est compris dans les journées ; le décret peut en maintenir jusqu’à un an de plus (R. 323-3).",
-    "· Brut = comportements inchangés. Net = calé sur l’étude d’impact du PLFSS 2026, dont le mode de calcul n’est pas publié dans ce que nous avons lu.",
+    "· Brut = comportements inchangés. Aucun net n’est calculé : l’écart avec le chiffrage de l’État n’est pas expliqué.",
     "· La feuille Prévoyance repose sur des hypothèses sans source.",
     "",
     "Refaire : app/backend/.venv/Scripts/python.exe tools/etude_ald_non_exonerantes.py",

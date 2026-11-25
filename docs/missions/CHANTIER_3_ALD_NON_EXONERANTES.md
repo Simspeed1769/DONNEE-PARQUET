@@ -1,5 +1,12 @@
 # Chantier 3 — Arrêt de travail : la réforme des ALD non exonérantes
 
+> **Révision du 25/11/2026 (soir).** Part retenue : 75 % (Cnam, « le triple »), 68 % DAMIR en
+> contrôle, 58 % minimum. Brut : 1 191 M€ par an (283 M€ en 2027, lecture large, celle que
+> donnent Egora et Assurance & Sécurité). **Le net (59,3 %, 640 M€) est retiré** : circulaire,
+> et il comparait des euros 2024 à des euros 2028 (45 % une fois projeté). L'écart avec l'État
+> n'est pas expliqué : notre estimation ne va pas au client. `Note_ALD_non_exonerantes.docx`
+> date d'avant cette révision.
+
 *Ouvert le 24 novembre 2026. Échéance demandée : un livrable de POC et une
 quantification de l'impact fin novembre 2026.*
 
