@@ -20,7 +20,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import type { ECharts } from "echarts/core";
-import { runPanorama, type PanoramaRequest } from "../api";
+import { getDetailView, runPanorama, type PanoramaRequest } from "../api";
+import type { DetailMetadata, DetailView } from "./detail";
+import {
+  detailScope, resolveChoice, variableGroups, variableHighlights, variableMeasure, variableSlide,
+} from "./moreVariables";
+import "./moreVariables.css";
 import { ScopeBar } from "../components/ScopeBar";
 import { InfoHint } from "../components/InfoHint";
 import { EChart } from "../charts/EChart";
@@ -46,6 +51,9 @@ export type SectionProps = {
   measureKey: string;
   setMeasureKey: Dispatch<SetStateAction<string>>;
   onOpenExtraction: (params: URLSearchParams) => void;
+  /** Les cubes détaillés, s'ils sont sur ce poste : ils ouvrent l'angle
+   *  « Plus de variables ». Absents, l'angle n'existe pas. */
+  detail?: DetailMetadata | null;
 };
 
 /** Huit sujets au plus : c'est la borne du serveur, et celle au-delà de laquelle
@@ -58,7 +66,7 @@ const MAX_SUBJECTS = 8;
  *  interroger facette par facette relirait le cube autant de fois. La règle du
  *  point 3.5 est tenue : aucune requête supplémentaire. */
 const FACETS = ["region", "age", "sex", "sector", "grand_post"];
-const SLIDE_KEYS: SlideKey[] = ["evolution", "territory", "age", "sex", "sector", "decomposition"];
+const SLIDE_KEYS: SlideKey[] = ["evolution", "territory", "age", "sex", "sector", "decomposition", "variables"];
 
 /** Les formes retenues par lecture voyagent dans l'adresse : une analyse
  *  partagée doit revenir sous la forme sous laquelle elle a été composée. */
@@ -110,16 +118,19 @@ function scopeSummary(metadata: Metadata, filters: AdvancedFilters,
 }
 
 export function PanoramaSection({
-  metadata, routeVersion, filters, setFilters, measureKey, setMeasureKey, onOpenExtraction,
+  metadata, routeVersion, filters, setFilters, measureKey, setMeasureKey, onOpenExtraction, detail = null,
 }: SectionProps) {
   const params = useMemo(() => new URLSearchParams(window.location.search), [routeVersion]);
   const tokens = useChartTokens();
   const map = useFrenchMap();
 
-  const [view, setView] = useState<SlideKey>(() => {
+  const keys = useMemo(() => SLIDE_KEYS.filter((key) => key !== "variables" || detail), [detail]);
+  const [viewAsked, setView] = useState<SlideKey>(() => {
     const raw = params.get("view");
     return SLIDE_KEYS.includes(raw as SlideKey) ? raw as SlideKey : "evolution";
   });
+  // L'angle attend les métadonnées détaillées sans perdre l'adresse demandée.
+  const view: SlideKey = keys.includes(viewAsked) ? viewAsked : "evolution";
   const [forms, setForms] = useState<Partial<Record<SlideKey, FormKey>>>(() => formsFromParams(params));
   /** Exclure 2020-2021 de l'ajustement de tendance. Vrai par défaut, et
    *  l'adresse ne porte que la **dérogation** : un lien partagé sans ce
@@ -163,11 +174,46 @@ export function PanoramaSection({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchKey]);
 
+  /* — Plus de variables : une base détaillée, lue seulement quand l'angle est ouvert — */
+
+  const [variableAsked, setVariable] = useState(() => params.get("pvar") ?? "");
+  const groups = useMemo(() => (detail ? variableGroups(detail, filters.grand_post) : []), [detail, filters.grand_post]);
+  const choice = resolveChoice(groups, variableAsked);
+  const translated = choice ? detailScope(choice.base, filters) : null;
+  const variableKey = choice && translated ? JSON.stringify([choice.value, translated.scope]) : "";
+  const [variableView, setVariableView] = useState<DetailView | null>(null);
+  const [variableLoading, setVariableLoading] = useState(false);
+  const [variableError, setVariableError] = useState<string | null>(null);
+  useEffect(() => {
+    if (view !== "variables" || !choice || !translated) return;
+    const controller = new AbortController();
+    let active = true;
+    setVariableLoading(true);
+    setVariableError(null);
+    getDetailView({ ...translated.scope, variable: choice.variable.key, split: null }, controller.signal)
+      .then((next) => { if (active) setVariableView(next); })
+      .catch((reason: Error) => {
+        if (active && reason.name !== "AbortError") { setVariableError(reason.message); setVariableView(null); }
+      })
+      .finally(() => { if (active) setVariableLoading(false); });
+    return () => { active = false; controller.abort(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, variableKey]);
+  // Une réponse d'une autre base ou d'une autre variable n'est jamais dessinée.
+  const variableCurrent = variableView && choice && variableView.base === choice.base.key
+    && variableView.variable === choice.variable.key ? variableView : null;
+  const variableMeasured = variableMeasure(variableCurrent, measureKey);
+  const variableYear = translated?.scope.end_year ?? filters.end_year;
+  const askedMeasure = [...(variableCurrent?.measures ?? []), ...(response?.measures ?? [])]
+    .find((item) => item.key === measureKey);
+
   // Seul ce qui appartient au Panorama : la section affichée et le périmètre
   // commun sont écrits par l'écran DAMIR, qui les partage entre les sections.
   useEffect(() => {
     const next = new URLSearchParams(window.location.search);
-    next.set("view", view);
+    next.set("view", viewAsked);
+    if (choice && viewAsked === "variables") next.set("pvar", choice.value);
+    else next.delete("pvar");
     SLIDE_KEYS.forEach((key) => {
       const form = forms[key];
       if (form) next.set(`form_${key}`, form);
@@ -176,7 +222,7 @@ export function PanoramaSection({
     if (excludeCovid) next.delete("covid");
     else next.set("covid", "inclus");
     window.history.replaceState(null, "", `${window.location.pathname}?${next.toString()}`);
-  }, [view, forms, excludeCovid]);
+  }, [viewAsked, forms, excludeCovid, choice?.value]);
 
   const measure: ExploreMeasure | null = useMemo(
     () => response?.measures.find((item) => item.key === measureKey) ?? response?.measures[0] ?? null,
@@ -228,7 +274,19 @@ export function PanoramaSection({
     [slidesInput, tokens],
   );
 
-  const slide = slides.find((item) => item.key === view) ?? slides[0] ?? null;
+  const buildVariable = useCallback((palette: typeof tokens) => (
+    choice && variableCurrent && variableMeasured ? variableSlide({
+      base: choice.base, variable: choice.variable, view: variableCurrent, measure: variableMeasured,
+      year: variableYear, form: forms.variables, tokens: palette, mapReady: map.ready, mapError: map.error,
+    }) : null
+  ), [choice, variableCurrent, variableMeasured, variableYear, forms.variables, map.ready, map.error]);
+  const variableReading = useMemo(() => (view === "variables" ? buildVariable(tokens) : null), [view, buildVariable, tokens]);
+
+  const slide = view === "variables" ? variableReading : slides.find((item) => item.key === view) ?? slides[0] ?? null;
+  const onVariables = view === "variables";
+  const stageLoading = onVariables ? variableLoading : loading;
+  // Les avertissements du cube principal ne parlent pas d'une base détaillée.
+  const warnings = onVariables ? [] : response?.warnings ?? [];
 
   /** Trois repères, en une ligne posée à côté du choix de forme.
    *
@@ -237,7 +295,7 @@ export function PanoramaSection({
    *  trois chiffres qu'on cite de mémoire — où on en est, à quel rythme, ce que
    *  ça pèse sur la période — et jamais un quatrième.
    */
-  const highlights = useMemo(() => {
+  const mainHighlights = useMemo(() => {
     const lead = response?.subjects[0];
     if (!response || !measure || !lead) return [];
     const years = response.years;
@@ -266,6 +324,8 @@ export function PanoramaSection({
       },
     ];
   }, [response, measure]);
+  const highlights: Array<{ key: string; value: string; label: string; tone?: string }> = onVariables
+    ? variableHighlights(variableCurrent, variableMeasured, variableYear) : mainHighlights;
 
   const subjectSummary = useMemo(() => {
     if (!response) return "toutes prestations";
@@ -288,18 +348,18 @@ export function PanoramaSection({
       const target = event.target as HTMLElement | null;
       if (target && /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName)) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      const index = SLIDE_KEYS.indexOf(view);
+      const index = keys.indexOf(view);
       if (event.key === "ArrowRight") {
         event.preventDefault();
-        setView(SLIDE_KEYS[(index + 1) % SLIDE_KEYS.length]);
+        setView(keys[(index + 1) % keys.length]);
       } else if (event.key === "ArrowLeft") {
         event.preventDefault();
-        setView(SLIDE_KEYS[(index - 1 + SLIDE_KEYS.length) % SLIDE_KEYS.length]);
+        setView(keys[(index - 1 + keys.length) % keys.length]);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [view]);
+  }, [view, keys]);
 
   /* — Sortir le graphique —
      Une seule sortie image, et c'est un fichier. Le presse-papiers était une
@@ -334,12 +394,14 @@ export function PanoramaSection({
 
   const consolidated = metadata.reliability.consolidated_through;
   const provisional = consolidated !== null && filters.end_year > consolidated;
-  const mapUnavailable = slide?.key === "territory" && Boolean(map.error);
+  const drawsMap = slide?.key === "territory" || (slide?.key === "variables" && slide.form === "map");
+  const mapUnavailable = drawsMap && Boolean(map.error);
   // Une série `map` instanciée avant l'enregistrement du fond fait lever
   // ECharts. Le fond arrive par le réseau : la lecture territoriale attend donc
   // son tour au lieu de faire tomber l'écran entier.
-  const mapPending = slide?.key === "territory" && !map.ready && !map.error;
+  const mapPending = drawsMap && !map.ready && !map.error;
   const exportable = Boolean(slide) && !slide?.empty && !mapUnavailable && !mapPending;
+  const caveatCount = (slide?.caveats.length ?? 0) + warnings.length;
 
   const exportCsv = () => {
     if (!slide) return;
@@ -350,6 +412,19 @@ export function PanoramaSection({
   };
 
   const openExtraction = () => {
+    if (onVariables && choice && translated) {
+      const { scope: detailed } = translated;
+      const next = new URLSearchParams({
+        source: "detail", base: choice.base.key, dimensions: `year,${choice.variable.key}`,
+        measures: variableMeasured?.key ?? "reimbursed",
+        start_year: String(detailed.start_year), end_year: String(detailed.end_year),
+      });
+      (["grand_post", "post", "sub_post"] as const).forEach((key) => { if (detailed[key]) next.set(key, detailed[key] as string); });
+      if (detailed.service_codes.length) next.set("service_codes", detailed.service_codes.join(","));
+      Object.entries(detailed.filters).forEach(([key, codes]) => next.set(`dv_f_${key}`, codes.join(",")));
+      onOpenExtraction(next);
+      return;
+    }
     const next = new URLSearchParams();
     writeFilters(next, filters);
     next.set("dimensions", "year");
@@ -360,7 +435,7 @@ export function PanoramaSection({
 
   return (
     <>
-      <ScopeBar metadata={metadata} value={filters} onChange={setFilters} loading={loading}>
+      <ScopeBar metadata={metadata} value={filters} onChange={setFilters} loading={stageLoading}>
         <label className="scope-bar-measure">
           <span>Mesure {measureKey === "coverage" ? (
             <InfoHint label="la part financée par la Sécurité sociale">
@@ -392,7 +467,7 @@ export function PanoramaSection({
             <h2>{slide ? slide.title : "Chargement…"}</h2>
           </div>
           <div className="pathology-toggle damir-views" role="tablist" aria-label="Lecture affichée">
-            {SLIDE_KEYS.map((key) => {
+            {keys.map((key) => {
               const item = slides.find((candidate) => candidate.key === key);
               return (
                 <button
@@ -407,6 +482,36 @@ export function PanoramaSection({
             })}
           </div>
         </header>
+
+        {onVariables ? (
+          <div className="more-variables-pick">
+            <label>
+              <span>Variable</span>
+              <select value={choice?.value ?? ""} onChange={(event) => setVariable(event.target.value)}>
+                {groups.map((group) => (
+                  <optgroup key={group.label} label={group.label}>
+                    {group.choices.map((item) => <option key={item.value} value={item.value}>{item.variable.label}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+            {choice ? <InfoHint label="la base lue">{`${choice.base.label} : ${choice.base.hint.toLocaleLowerCase("fr-FR")}. Seules les bases qui couvrent le grand poste choisi sont proposées.`}</InfoHint> : null}
+          </div>
+        ) : null}
+        {onVariables && translated?.ignored.length ? (
+          <p className="damir-note">
+            Filtre{translated.ignored.length > 1 ? "s" : ""} non appliqué{translated.ignored.length > 1 ? "s" : ""} dans
+            cette base : {translated.ignored.join(", ")}. Le graphique porte sur toute la population.
+          </p>
+        ) : null}
+        {onVariables && variableMeasured && askedMeasure && variableMeasured.key !== measureKey ? (
+          <p className="damir-note">
+            « {askedMeasure.label} » n’existe pas dans cette base : {variableMeasured.label.toLocaleLowerCase("fr-FR")} affiché.
+          </p>
+        ) : null}
+        {onVariables && variableError ? (
+          <div className="analysis-error"><strong>Les variables n’ont pas pu être lues</strong><span>{variableError}</span></div>
+        ) : null}
 
         {filters.service_codes.length > MAX_SUBJECTS ? (
           <p className="damir-note">
@@ -482,7 +587,7 @@ export function PanoramaSection({
             <EChart
               option={slide.option}
               height={slide.height}
-              stale={loading}
+              stale={stageLoading}
               ariaLabel={slide.ariaLabel}
               onInstance={bindStage}
             />
@@ -502,15 +607,16 @@ export function PanoramaSection({
             {slidesInput && slide ? (
               <ExportPngButton
                 defaultTitle={slide.title}
-                scope={scope}
+                scope={onVariables && choice ? `${scope} · ${choice.base.label}` : scope}
                 sourceLine={SOURCE_LINE}
                 filenamePrefix="damir"
                 buildOption={(t) => {
+                  if (onVariables) return buildVariable(t)?.option ?? slide.option;
                   const rebuilt = buildSlides({ ...slidesInput, tokens: t })
                     .find((item) => item.key === slide.key);
                   return rebuilt?.option ?? slide.option;
                 }}
-                caveatCount={slide.caveats.length + (response?.warnings.length ?? 0)}
+                caveatCount={caveatCount}
                 disabled={!exportable}
               />
             ) : null}
@@ -543,12 +649,12 @@ export function PanoramaSection({
               </div>
             </details>
 
-            {slide.caveats.length || response?.warnings.length ? (
+            {caveatCount ? (
               <details className="damir-details" open={measureKey === "coverage" || undefined}>
-                <summary>Ce que ce graphique ne montre pas ({slide.caveats.length + (response?.warnings.length ?? 0)})</summary>
+                <summary>Ce que ce graphique ne montre pas ({caveatCount})</summary>
                 <ul className="damir-caveats">
                   {slide.caveats.map((caveat) => <li key={caveat}>{caveat}</li>)}
-                  {response?.warnings.map((warning) => <li key={warning}>{warning}</li>)}
+                  {warnings.map((warning) => <li key={warning}>{warning}</li>)}
                 </ul>
               </details>
             ) : null}
@@ -565,7 +671,9 @@ function navLabel(key: SlideKey): string {
   return key === "evolution" ? "Évolution"
     : key === "territory" ? "Territoire"
     : key === "age" ? "Âge"
-    : key === "sector" ? "Secteur" : "Sexe";
+    : key === "sector" ? "Secteur"
+    : key === "decomposition" ? "Décomposition"
+    : key === "variables" ? "Plus de variables" : "Sexe";
 }
 
 

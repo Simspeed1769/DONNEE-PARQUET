@@ -48,7 +48,7 @@ import { bridgeOption, posteOption } from "./decompositionChart";
 import { COVID_YEARS, HORIZON, assumptions, prolong, trendObstacle } from "./trend";
 import { trendOption } from "./trendChart";
 
-export type SlideKey = "evolution" | "territory" | "age" | "sex" | "sector" | "decomposition";
+export type SlideKey = "evolution" | "territory" | "age" | "sex" | "sector" | "decomposition" | "variables";
 
 /** Toutes les formes que le panorama sait dessiner, tous écrans confondus.
  *  Chaque lecture n'en expose qu'un sous-ensemble, et seulement celles que sa

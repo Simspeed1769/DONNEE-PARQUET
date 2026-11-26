@@ -54,7 +54,7 @@ type Props = {
 export type DamirSection = "panorama" | "compare" | "variables";
 
 const SECTIONS: Array<{ key: DamirSection; label: string; hint: string }> = [
-  { key: "panorama", label: "Panorama", hint: "Une prestation, six angles" },
+  { key: "panorama", label: "Panorama", hint: "Une prestation, sept angles" },
   { key: "compare", label: "Comparer", hint: "Ce que vous voulez mettre en regard" },
   { key: "variables", label: "Variables", hint: "Taux, spécialités, établissements…" },
 ];
@@ -193,7 +193,7 @@ export function DamirPage({ metadata, routeVersion, onOpenExtraction, onOpenMeth
         </p>
       ) : null}
       {section === "panorama" && scoped ? <LiquidationPanel reliability={scoped} filters={filters} /> : null}
-      {section === "panorama" && timeBasis === "care" ? <PanoramaSection {...shared} /> : null}
+      {section === "panorama" && timeBasis === "care" ? <PanoramaSection {...shared} detail={detail} /> : null}
       {section === "panorama" && timeBasis === "payment" ? <TimeBasisSection {...shared} /> : null}
       {section === "compare" ? <CompareSection {...shared} /> : null}
       {section === "variables" && detail ? <DetailSection {...shared} detail={detail} /> : null}

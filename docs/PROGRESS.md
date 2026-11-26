@@ -39,6 +39,28 @@
   la Cour égal à notre valeur de 2021.
 - **Reste** : l'écran « Simuler une réforme ».
 
+## Panorama · « Plus de variables », phase 1 (26/11/2026)
+
+- **Fait** : un septième angle du Panorama lit les cubes détaillés
+  (`damir/moreVariables.ts`). Un seul sélecteur, rangé par base ; seules les
+  bases qui couvrent le grand poste choisi sont offertes. Les filtres de
+  population du Panorama s'appliquent quand la base porte la colonne ; ceux
+  qu'elle ne porte pas (l'ALD toujours) sont nommés au-dessus du graphique.
+  La mesure du Panorama est reprise ; absente de la base, le montant remboursé
+  la remplace, et c'est dit.
+- **Décision (graphiques minimalistes, demande de l'utilisateur)** : trois formes
+  seulement — Répartition, Évolution, Carte pour les régions. Une modalité sous
+  1 % du montant remboursé n'a pas de barre : elles rejoignent « Autres
+  modalités », ou ne sont pas dessinées si elles pèsent ensemble moins de 1 %.
+  Dix barres, six courbes au plus. Le tableau garde tout, la réserve le dit.
+- **Décision** : âge, sexe, région du bénéficiaire et secteur ne sont pas
+  reproposés (le Panorama a leur angle) ; ils restent des filtres.
+- **Reste (phase 2)** : le croisement de deux variables passe dans Comparer, puis
+  l'onglet Variables est retiré. Camembert, carte de chaleur et dénombrement n'ont
+  pas d'équivalent dans l'angle : à trancher avant le retrait.
+- **Tests** : 139 verts, build vert ; écran relu (Dentaire × taux, IJ × motif avec
+  filtre ALD ignoré, IJ × caisse en carte, taux effectif en évolution).
+
 ## Base de remboursement et taux effectif (26/11/2026)
 
 - **Fait** : deux mesures DAMIR, partout où le ticket modérateur existe :

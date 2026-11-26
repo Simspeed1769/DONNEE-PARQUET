@@ -1019,10 +1019,15 @@ celles de DAMIR ; les filtres de population ne suivent pas, et c'est dit.
 L'onglet n'existe que si un cube détaillé est sur le poste. Une variable à
 modalité unique n'est pas offerte. Mesure propre à ces bases : le dénombrement.
 
+Depuis le 26/11/2026, ces bases sont aussi lues par l'angle **« Plus de
+variables »** du Panorama (`damir/moreVariables.ts`) ; l'onglet doit disparaître
+une fois le croisement passé dans Comparer.
+
 #### Panorama (`damir/PanoramaSection.tsx`, 511 l.)
 
-Une prestation, **six lectures**, et c'est le modèle (`panorama/slides.ts`)
-qui décide des formes offertes :
+Une prestation, **sept lectures**. Les six premières viennent du modèle
+(`panorama/slides.ts`), qui décide des formes offertes ; la septième, « Plus de
+variables », de `damir/moreVariables.ts` :
 
 | Lecture | Formes | Conditions |
 |---|---|---|
@@ -1032,6 +1037,7 @@ qui décide des formes offertes :
 | **Sexe** | Courbe · Barres · Camembert | Camembert : mesure additive uniquement. À plusieurs sujets, la lecture bascule en classement sur la part des femmes |
 | **Secteur** | Courbe · Barres · Camembert | Camembert : mesure additive uniquement. À plusieurs sujets, classement sur la part du public. Porte toujours la réserve sur les séjours publics absents de la base (entrée le 23/09/2026) |
 | **Décomposition** | Cascade · Par poste | Mesure additive en montant uniquement : ce qui n'est pas un `quantité × coût` n'est pas offert, pas même grisé |
+| **Plus de variables** | Répartition · Évolution · Carte | Lit un cube détaillé (taux, praticiens, établissements, IJ), seulement s'il est sur le poste et couvre le grand poste choisi. Carte : variables régionales. Une modalité sous 1 % du montant remboursé n'a pas sa barre (« Autres modalités ») ; dix barres, six courbes au plus ; le tableau garde tout. Filtres de population appliqués si la base porte la colonne, sinon nommés à l'écran |
 
 Ce que ces lectures portent en plus du tracé :
 
