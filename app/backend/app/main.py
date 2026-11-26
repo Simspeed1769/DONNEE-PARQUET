@@ -193,7 +193,8 @@ DISK_CACHE = DiskCache(CACHE_DIR)
 #: le schéma change.
 #: 25/11/2026 : motif d'exonération détaillé et C2S, libellé « Outre-mer », puis
 #: numéro devant le libellé des motifs.
-METADATA_SCHEMA = 8
+#: 26/11/2026 : base de remboursement et taux effectif.
+METADATA_SCHEMA = 9
 
 
 def _build_metadata() -> dict[str, Any]:

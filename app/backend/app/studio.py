@@ -9,6 +9,7 @@ from .dimension_notes import DIMENSION_NOTES
 from .analysis import (
     DIMENSIONS,
     METRICS,
+    BASE_METRICS,
     POSTES_SANS_BASE,
     FilterPayload,
     QueryRepository,
@@ -347,7 +348,7 @@ def methodology(repo: QueryRepository) -> dict[str, Any]:
         "additive": metric.additive,
         "unit_key": metric.unit_key,
         "unit_label": metric.unit_label,
-        "invalid_grand_posts": list(POSTES_SANS_BASE) if metric.key == "copayment" else [],
+        "invalid_grand_posts": list(POSTES_SANS_BASE) if metric.key in BASE_METRICS else [],
     } for metric in METRICS.values()]
     return {
         "source": {
@@ -482,7 +483,7 @@ def methodology(repo: QueryRepository) -> dict[str, Any]:
         "compatibility_rules": [
             {"key": "no_denominator", "label": "Pas de dénominateur, pas de fréquence par assuré", "status": "active"},
             {"key": "quantity_units", "label": "Volumes sommés et moyennes pondérées par les quantités ; effet de mix signalé", "status": "active"},
-            {"key": "copayment_scope", "label": "Ticket modérateur exclu des postes sans base", "status": "active"},
+            {"key": "copayment_scope", "label": "Ticket modérateur, base et taux effectif exclus des postes sans base", "status": "active"},
             {"key": "care_consolidation", "label": "Consolidation commune dérivée des délais", "status": "active"},
             {"key": "ecological_lock", "label": "Aucune dépense par patient pathologique calculée", "status": "active"},
         ],

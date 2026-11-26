@@ -73,6 +73,19 @@ class DetailTests(unittest.TestCase):
                     if option["label"].startswith("Code "):
                         self.assertIn(option["code"], (86, 3406, 3407, 3408), variable["key"])
 
+    def test_base_and_effective_rate(self):
+        """Sur les lignes dentaires à 60 %, le taux effectif vaut 60 % et la base = ticket modérateur ÷ 0,4."""
+        view = detail_view(repository, DetailRequest(base="tarif", variable="rem_tau", grand_post="Dentaire",
+                                                     start_year=2024, end_year=2024, filters={"rem_tau": [60]}))
+        cell = view["items"][0]["cells"][0]
+        keys = {item["key"]: item for item in view["measures"]}
+        self.assertIsNone(keys["base"]["unavailable_reason"])
+        self.assertAlmostEqual(100 * cell["rem_tm"] / cell["bse_tm"], 60.0, places=1)
+        self.assertAlmostEqual(cell["bse_tm"], (cell["bse_tm"] - cell["rem_tm"]) / 0.4, delta=1e-4 * cell["bse_tm"])
+        refused = detail_view(repository, DetailRequest(base="arrets", variable="exo", grand_post="Indemnités Journalières",
+                                                        start_year=2024, end_year=2024))
+        self.assertIsNotNone({item["key"]: item for item in refused["measures"]}["effective_rate"]["unavailable_reason"])
+
     def test_refusals(self):
         for payload in ({"base": "xx"}, {"base": "tarif", "variable": "ete_cat"},
                         {"base": "tarif", "variable": "age", "split": "age"},

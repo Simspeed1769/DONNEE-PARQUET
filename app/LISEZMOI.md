@@ -58,7 +58,7 @@ interrogeable en quelques centaines de millisecondes.
 **Le choix d'architecture central.** Le serveur **n'envoie jamais un indicateur
 calculé**. Il envoie les *composantes additives brutes* (`rem`, `dep`, `depas`,
 `qte`, `bse_tm`, `rem_tm`, `rem_neg`) **plus la spécification de la formule**
-(`formula_spec`). Le client dérive les treize indicateurs. Conséquences : changer
+(`formula_spec`). Le client dérive les quinze indicateurs. Conséquences : changer
 de mesure ne provoque **aucune requête**, et une formule n'existe qu'à un seul
 endroit (`FORMULAS` dans `explore.py`).
 
@@ -390,7 +390,7 @@ seul endroit, et changer d'indicateur à l'écran ne déclenche aucune requête.
 Règle inscrite dans les deux implémentations : **un ratio sans dénominateur
 renvoie `None` / `null`, jamais 0.**
 
-### Les treize indicateurs DAMIR
+### Les quinze indicateurs DAMIR
 
 | Clé | Libellé | Famille | Additif | Réserve portée par le code |
 |---|---|---|:---:|---|
@@ -398,6 +398,8 @@ renvoie `None` / `null`, jamais 0.**
 | `expense` | Dépense présentée | Dépenses | ✅ | — |
 | `out_of_pocket` | Reste à charge après AMO | Dépenses | ✅ | pas le reste à charge final après complémentaire |
 | `copayment` | Ticket modérateur | Avancé | ✅ | non pertinent sans base de remboursement |
+| `base` | Base de remboursement | Avancé | ✅ | prestation de référence ; même exclusion (`BASE_METRICS`). Entrée le 26/11/2026 |
+| `effective_rate` | Taux de remboursement effectif | Prise en charge | ❌ | remboursement de référence ÷ base ; révèle les forfaits sans remboursement. Entrée le 26/11/2026 |
 | `excess_fees` | Dépassements | Dépenses | ✅ | — |
 | `quantity` | Volume de la prestation | Activité | ✅ | unités hétérogènes entre prestations |
 | `average_reimbursed` | Remboursement moyen par unité | Montants moyens | ❌ | ni coût par patient ni tarif ; dépend du mix |

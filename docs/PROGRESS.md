@@ -39,6 +39,17 @@
   la Cour égal à notre valeur de 2021.
 - **Reste** : l'écran « Simuler une réforme ».
 
+## Base de remboursement et taux effectif (26/11/2026)
+
+- **Fait** : deux mesures DAMIR, partout où le ticket modérateur existe :
+  « Base de remboursement » (`bse_ref`) et « Taux de remboursement effectif »
+  (`rem_ref` ÷ `bse_ref`). Même exclusion des postes sans base (`BASE_METRICS`).
+  `METADATA_SCHEMA` 8 → 9. Quinze indicateurs.
+- **Contrôlé à l'écran** : Variables, taux de remboursement, Dentaire 2024 :
+  ligne 60 % = 4,25 Md€ de base et 60,0 % effectif ; ligne 100 % = 56,2 %, les
+  forfaits C2S (base sans remboursement de référence) deviennent visibles.
+- **Tests** : `test_base_and_effective_rate` ; 139 verts, build vert.
+
 ## Motifs numérotés, dentaire rechiffré (25/11/2026)
 
 - **Fait** : le numéro précède chaque motif d'exonération (« 47 · ALD non exonérante

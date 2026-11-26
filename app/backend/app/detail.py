@@ -31,6 +31,7 @@ from .analysis import (
     FACILITIES,
     INSURANCES,
     METRICS,
+    BASE_METRICS,
     POSTES_SANS_BASE,
     SECTORS,
     SEXES,
@@ -317,7 +318,7 @@ def _measures(payload: DetailScope, base: Base, *, service: bool = False) -> lis
         reason = None
         if metric.unit_key in UNIT_DEPENDENT_KEYS:
             reason = refusal
-        elif key == "copayment" and payload.grand_post in POSTES_SANS_BASE:
+        elif key in BASE_METRICS and payload.grand_post in POSTES_SANS_BASE:
             reason = "Ce grand poste n’a pas de base de remboursement."
         cards.append({
             "key": key, "label": metric.label, "kind": metric.kind, "family": metric.family,
@@ -450,7 +451,7 @@ def _validate(repo: DetailRepository, payload: DetailExtractionRequest) -> Base:
 
 def _extraction(repo: DetailRepository, payload: DetailExtractionRequest, limit: int) -> list[dict[str, Any]]:
     base = _validate(repo, payload)
-    where, params = _where(base, payload, exclude_base_less="copayment" in payload.measures)
+    where, params = _where(base, payload, exclude_base_less=bool(BASE_METRICS & set(payload.measures)))
     selects, groups = [], []
     for key in payload.dimensions:
         if key == SERVICE:

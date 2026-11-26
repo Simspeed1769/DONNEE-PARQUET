@@ -167,6 +167,10 @@ class Metric:
         }[self.unit_key]
 
 
+#: Les mesures qui reposent sur la base de remboursement : sans objet sur les
+#: postes qui n'en ont pas (`POSTES_SANS_BASE`).
+BASE_METRICS = frozenset({"copayment", "base", "effective_rate"})
+
 METRICS = {
     metric.key: metric
     for metric in (
@@ -182,6 +186,17 @@ METRICS = {
                "Écart entre la base de remboursement de référence et le remboursement de référence.",
                "Base de remboursement de référence − remboursement de référence",
                "Non pertinent pour les prestations en espèces ou forfaitaires sans base de remboursement."),
+        Metric("base", "Base de remboursement", "SUM(c.bse_ref)", "money", "Avancé",
+               "Tarif de la Sécurité sociale auquel s’applique le taux de remboursement, prestation de référence.",
+               "Somme des bases de remboursement de référence",
+               "Hors parts complémentaires (C2S, régime local). Non pertinent pour les prestations en espèces ; "
+               "certains forfaits portent une base sans remboursement de référence."),
+        Metric("effective_rate", "Taux de remboursement effectif",
+               "100.0 * SUM(c.rem_ref) / NULLIF(SUM(c.bse_ref), 0)", "percent", "Prise en charge",
+               "Sur 100 € de base de remboursement, montant remboursé par l’Assurance Maladie obligatoire au titre de la prestation de référence.",
+               "100 × remboursement de référence / base de remboursement de référence",
+               "Hors parts complémentaires (C2S, régime local). Une moyenne dépend du mix des taux ; "
+               "un taux anormalement bas signale des forfaits dont la base n’est pas remboursée.", False, False),
         Metric("excess_fees", "Dépassements", "SUM(c.depas)", "money", "Dépenses",
                "Montants facturés au-delà de la base de remboursement.", "Somme des dépassements"),
         Metric("quantity", "Volume de la prestation", "SUM(c.qte)", "quantity", "Activité",
@@ -413,7 +428,7 @@ def _analysis_metadata_cached(repo: QueryRepository, regions_key: tuple[tuple[in
             "additive": m.additive,
             "unit_key": m.unit_key,
             "unit_label": m.unit_label,
-            "invalid_grand_posts": list(POSTES_SANS_BASE) if m.key == "copayment" else [],
+            "invalid_grand_posts": list(POSTES_SANS_BASE) if m.key in BASE_METRICS else [],
         } for m in METRICS.values()],
         "dimensions": [{"key": key, "label": label} for key, (label, _) in DIMENSIONS.items()
                        if key not in OPTIONAL or OPTIONAL[key] in repo.cube_columns],
@@ -495,7 +510,7 @@ def _extraction_query(payload: ExtractionRequest, *, include_count: bool, limit:
                 "Les volumes et montants moyens nécessitent une prestation unique, "
                 "ou la dimension Prestation dans l’extraction."
             )
-    where, params = cube_where(payload, exclude_base_less="copayment" in payload.measures)
+    where, params = cube_where(payload, exclude_base_less=bool(BASE_METRICS & set(payload.measures)))
     selections: list[str] = []
     groups: list[str] = []
     for key in payload.dimensions:

@@ -29,6 +29,7 @@ from pydantic import Field
 from .analysis import (
     DIMENSIONS,
     METRICS,
+    BASE_METRICS,
     POSTES_SANS_BASE,
     UNIT_DEPENDENT_KEYS,
     FilterPayload,
@@ -213,7 +214,7 @@ def _availability(payload: PanoramaRequest) -> dict[str, str | None]:
         reason: str | None = None
         if metric.unit_key in UNIT_DEPENDENT_KEYS and refusal:
             reason = refusal
-        elif key == "copayment" and payload.grand_post in POSTES_SANS_BASE:
+        elif key in BASE_METRICS and payload.grand_post in POSTES_SANS_BASE:
             reason = "Ce grand poste n’a pas de base de remboursement."
         reasons[key] = reason
     return reasons

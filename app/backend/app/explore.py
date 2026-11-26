@@ -22,6 +22,7 @@ from pydantic import Field
 from .analysis import (
     DIMENSIONS,
     METRICS,
+    BASE_METRICS,
     POSTES_SANS_BASE,
     FilterPayload,
     QueryRepository,
@@ -30,7 +31,7 @@ from .analysis import (
     delay_where,
 )
 
-# Composantes additives suffisant à reconstituer les treize indicateurs.
+# Composantes additives suffisant à reconstituer les quinze indicateurs.
 # `bse_tm` / `rem_tm` portent la variante « ticket modérateur » : elles
 # neutralisent les prestations sans base de remboursement, faute de quoi le
 # ticket modérateur ressort artificiellement négatif.
@@ -104,6 +105,8 @@ FORMULAS: dict[str, dict[str, Any]] = {
     "expense": {"numerator": {"dep": 1}, "denominator": None, "factor": 1},
     "out_of_pocket": {"numerator": {"dep": 1, "rem": -1}, "denominator": None, "factor": 1},
     "copayment": {"numerator": {"bse_tm": 1, "rem_tm": -1}, "denominator": None, "factor": 1},
+    "base": {"numerator": {"bse_tm": 1}, "denominator": None, "factor": 1},
+    "effective_rate": {"numerator": {"rem_tm": 1}, "denominator": {"bse_tm": 1}, "factor": 100},
     "excess_fees": {"numerator": {"depas": 1}, "denominator": None, "factor": 1},
     "quantity": {"numerator": {"qte": 1}, "denominator": None, "factor": 1},
     "average_reimbursed": {"numerator": {"rem": 1}, "denominator": {"qte": 1}, "factor": 1},
@@ -244,7 +247,7 @@ def _measure_availability(payload: ExploreRequest, settlement: bool = False) -> 
             reason = "Seul le montant remboursé existe en date de remboursement."
         elif metric.requires_homogeneous_unit and len(payload.service_codes) != 1:
             reason = "Sélectionnez une prestation précise : les volumes ne s’additionnent pas entre prestations."
-        elif key == "copayment" and payload.grand_post in POSTES_SANS_BASE:
+        elif key in BASE_METRICS and payload.grand_post in POSTES_SANS_BASE:
             reason = "Ce grand poste n’a pas de base de remboursement."
         reasons[key] = reason
     return reasons
