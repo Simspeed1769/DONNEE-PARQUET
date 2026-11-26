@@ -21,7 +21,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getDetailMetadata, runReliability } from "../api";
 import { CompareSection } from "../damir/CompareSection";
-import { DetailSection } from "../damir/DetailSection";
+import { CrossSection } from "../damir/CrossSection";
 import type { DetailMetadata } from "../damir/detail";
 import { PanoramaSection } from "../damir/PanoramaSection";
 import { TimeBasisSection, type TimeBasis } from "../damir/TimeBasisSection";
@@ -37,8 +37,31 @@ import { filtersFromSearch, writeFilters, yearStatusLabel } from "../utils";
  *  même état, pas une page vide le temps qu'un effet se déclenche. */
 function normalizedParams(): URLSearchParams {
   const current = new URLSearchParams(window.location.search);
+  if (current.get("section") === "variables") return redirectVariables(current);
   if (!hasLegacyCompareParams(current)) return current;
   const next = redirectLegacyCompareParams(current);
+  window.history.replaceState(null, "", `${window.location.pathname}?${next.toString()}`);
+  return next;
+}
+
+/** L'ancien onglet Variables (retiré le 26/11/2026) : une variable seule rouvre
+ *  l'angle « Plus de variables » du Panorama, un croisement rouvre Comparer. */
+function redirectVariables(current: URLSearchParams): URLSearchParams {
+  const next = new URLSearchParams(current);
+  const base = current.get("dv_base") ?? "tarif";
+  const variable = current.get("dv_variable");
+  const split = current.get("dv_split");
+  if (split) {
+    next.set("section", "compare");
+    next.set("compare_mode", "cross");
+    if (variable) next.set("cx_row", `${base}:${variable}`);
+    next.set("cx_col", split);
+  } else {
+    next.set("section", "panorama");
+    next.set("view", "variables");
+    if (variable) next.set("pvar", `${base}:${variable}`);
+  }
+  [...current.keys()].filter((name) => name.startsWith("dv_")).forEach((name) => next.delete(name));
   window.history.replaceState(null, "", `${window.location.pathname}?${next.toString()}`);
   return next;
 }
@@ -51,12 +74,12 @@ type Props = {
   onOpenArrets: () => void;
 };
 
-export type DamirSection = "panorama" | "compare" | "variables";
+export type DamirSection = "panorama" | "compare";
+type CompareMode = "series" | "cross";
 
 const SECTIONS: Array<{ key: DamirSection; label: string; hint: string }> = [
   { key: "panorama", label: "Panorama", hint: "Une prestation, sept angles" },
   { key: "compare", label: "Comparer", hint: "Ce que vous voulez mettre en regard" },
-  { key: "variables", label: "Variables", hint: "Taux, spécialités, établissements…" },
 ];
 
 function sectionFromParams(params: URLSearchParams): DamirSection {
@@ -72,6 +95,7 @@ export function DamirPage({ metadata, routeVersion, onOpenExtraction, onOpenMeth
   /** Le périmètre commun suit l'utilisateur d'une section à l'autre : changer
    *  de section est un changement de question, pas de sujet. */
   const [filters, setFilters] = useState<AdvancedFilters>(() => filtersFromSearch(metadata, params));
+  const [compareMode, setCompareMode] = useState<CompareMode>(() => params.get("compare_mode") === "cross" ? "cross" : "series");
   const [measureKey, setMeasureKey] = useState(() => params.get("measure") || "reimbursed");
   const [timeBasis, setTimeBasis] = useState<TimeBasis>(() => {
     const raw = params.get("time_basis");
@@ -99,11 +123,18 @@ export function DamirPage({ metadata, routeVersion, onOpenExtraction, onOpenMeth
   const scopedMetadata = useMemo<Metadata>(
     () => scoped ? { ...metadata, reliability: scoped } : metadata, [metadata, scoped]);
 
-  /** Les cubes détaillés sont optionnels : sans eux, l'onglet n'existe pas. */
+  /** Les cubes détaillés sont optionnels : sans eux, ni l'angle « Plus de
+   *  variables » ni le croisement n'existent. */
   const [detail, setDetail] = useState<DetailMetadata | null>(null);
+  // Tant qu'on ne sait pas si les cubes détaillés sont là, un lien vers le
+  // croisement n'affiche rien plutôt que l'autre mode le temps d'une seconde.
+  const [detailChecked, setDetailChecked] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
-    getDetailMetadata(controller.signal).then((next) => setDetail(next.available ? next : null)).catch(() => null);
+    getDetailMetadata(controller.signal)
+      .then((next) => setDetail(next.available ? next : null))
+      .catch(() => null)
+      .finally(() => { if (!controller.signal.aborted) setDetailChecked(true); });
     return () => controller.abort();
   }, []);
 
@@ -120,8 +151,10 @@ export function DamirPage({ metadata, routeVersion, onOpenExtraction, onOpenMeth
     writeFilters(next, filters);
     next.set("measure", measureKey);
     next.set("time_basis", timeBasis);
+    if (section === "compare" && compareMode === "cross") next.set("compare_mode", "cross");
+    else next.delete("compare_mode");
     window.history.replaceState(null, "", `${window.location.pathname}?${next.toString()}`);
-  }, [section, filters, measureKey, timeBasis]);
+  }, [section, filters, measureKey, timeBasis, compareMode]);
 
   const shared = {
     metadata: scopedMetadata, filters, setFilters, measureKey, setMeasureKey,
@@ -149,7 +182,7 @@ export function DamirPage({ metadata, routeVersion, onOpenExtraction, onOpenMeth
 
       {/* Deux profondeurs d'une même exploration, et non deux outils. */}
       <nav className="damir-sections" role="tablist" aria-label="Sections DAMIR">
-        {SECTIONS.filter((item) => item.key !== "variables" || detail || section === "variables").map((item) => (
+        {SECTIONS.map((item) => (
           <button
             key={item.key}
             type="button"
@@ -195,8 +228,19 @@ export function DamirPage({ metadata, routeVersion, onOpenExtraction, onOpenMeth
       {section === "panorama" && scoped ? <LiquidationPanel reliability={scoped} filters={filters} /> : null}
       {section === "panorama" && timeBasis === "care" ? <PanoramaSection {...shared} detail={detail} /> : null}
       {section === "panorama" && timeBasis === "payment" ? <TimeBasisSection {...shared} /> : null}
-      {section === "compare" ? <CompareSection {...shared} /> : null}
-      {section === "variables" && detail ? <DetailSection {...shared} detail={detail} /> : null}
+      {section === "compare" && detail ? (
+        <div className="time-basis-controls">
+          <span>Ce qu’on compare</span>
+          <div className="pathology-toggle" role="group" aria-label="Ce qu’on compare">
+            {([{ key: "series", label: "Des séries" }, { key: "cross", label: "Une variable selon une autre" }] as const).map((item) => (
+              <button key={item.key} type="button" className={compareMode === item.key ? "active" : ""}
+                aria-pressed={compareMode === item.key} onClick={() => setCompareMode(item.key)}>{item.label}</button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {section === "compare" && (compareMode === "series" || (detailChecked && !detail)) ? <CompareSection {...shared} /> : null}
+      {section === "compare" && compareMode === "cross" && detail ? <CrossSection {...shared} detail={detail} /> : null}
     </div>
   );
 }

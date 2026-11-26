@@ -998,30 +998,41 @@ l'autre : changer de section est un changement de question, pas de sujet.
 
 ### 10.1 DAMIR — `pages/DamirPage.tsx`
 
-Coquille à trois sections. Elle possède l'état partagé (`filters`, `measureKey`,
-`section`) et normalise les anciens paramètres d'URL **avant** que quoi que ce
-soit ne les lise (`damir/legacyCompare.ts`) : un lien vers l'ancienne
-« comparaison des prestations » ou l'ancienne « comparaison libre » rouvre
-Comparer dans le même état, pas une page vide.
+Coquille à deux sections, Panorama et Comparer. Elle possède l'état partagé
+(`filters`, `measureKey`, `section`) et normalise les anciens paramètres d'URL
+**avant** que quoi que ce soit ne les lise (`damir/legacyCompare.ts`) : un lien
+vers l'ancienne « comparaison des prestations » ou l'ancienne « comparaison
+libre » rouvre Comparer dans le même état, pas une page vide. Un lien vers
+l'ancien onglet Variables (retiré le 26/11/2026) rouvre l'angle « Plus de
+variables » du Panorama, ou Comparer en croisement s'il croisait deux variables
+(`redirectVariables`).
 
 En-tête : amorce « Open DAMIR · Assurance Maladie », titre, puce de statut
 (`{année} · en consolidation` si l'année de fin dépasse la consolidation), lien
 « Données & méthode → ».
 
-#### Variables (`damir/DetailSection.tsx`, `damir/detail.ts`, `backend/app/detail.py`)
+#### Les cubes détaillés (`damir/moreVariables.ts`, `damir/detail.ts`, `damir/CrossSection.tsx`, `backend/app/detail.py`)
 
 Les variables que le cube principal ne porte pas, depuis les quatre cubes
-détaillés. **Une base à la fois** : taux et remboursement, praticiens et
-prescripteurs, établissements, indemnités journalières. Trois lectures —
-répartition (avec carte sur les régions, camembert jusqu'à huit modalités
-additives), évolution, croisement de deux variables. Période et prestations sont
-celles de DAMIR ; les filtres de population ne suivent pas, et c'est dit.
-L'onglet n'existe que si un cube détaillé est sur le poste. Une variable à
-modalité unique n'est pas offerte. Mesure propre à ces bases : le dénombrement.
+détaillés : taux et remboursement, praticiens et prescripteurs, établissements,
+indemnités journalières. Ils se lisent à deux endroits, seulement si un cube
+détaillé est sur le poste :
 
-Depuis le 26/11/2026, ces bases sont aussi lues par l'angle **« Plus de
-variables »** du Panorama (`damir/moreVariables.ts`) ; l'onglet doit disparaître
-une fois le croisement passé dans Comparer.
+- **une variable seule** : l'angle « Plus de variables » du Panorama ;
+- **une variable selon une autre** : Comparer, mode « Une variable selon une
+  autre » (carte de chaleur, en parts de chaque ligne si la mesure s'additionne,
+  sur la dernière année du périmètre). Les deux variables viennent de la même
+  base ; âge, sexe, région et prestation y sont offerts.
+
+Dans les deux cas, seules les bases qui couvrent le grand poste choisi sont
+proposées ; les filtres de population s'appliquent si la base porte la colonne,
+sinon ils sont nommés à l'écran ; une modalité sous 1 % du montant remboursé n'a
+pas sa place sur le graphique, le tableau garde tout.
+
+**Retiré de l'écran le 26/11/2026, avec l'onglet Variables, à la demande de
+l'utilisateur** (interface plus simple) : le camembert, la carte de chaleur
+d'évolution et la mesure « Dénombrement ». Ils restent dans Extraire, source
+« DAMIR détaillé ».
 
 #### Panorama (`damir/PanoramaSection.tsx`, 511 l.)
 
@@ -1424,7 +1435,7 @@ brutes pour un tableur ; le Tableau donne un agrégat lisible à l'écran.
 ### 10.8 Extraire — `pages/ExtractionPage.tsx` (552 l.)
 
 **Sept sources** au choix : DAMIR, Pathologies, CSP, Population, Mortalité, Arrêts
-de travail, DAMIR détaillé (les quatre bases de la section Variables).
+de travail, DAMIR détaillé (les quatre cubes détaillés).
 Chacune expose ses dimensions et ses mesures ; l'écran affiche un **aperçu
 paginé** (40 lignes par page, 500 lignes demandées au serveur) puis produit un
 **CSV** ou un **Excel auto-documenté**.

@@ -39,6 +39,23 @@
   la Cour égal à notre valeur de 2021.
 - **Reste** : l'écran « Simuler une réforme ».
 
+## Comparer · une variable selon une autre ; l'onglet Variables retiré, phase 2 (26/11/2026)
+
+- **Fait** : Comparer a deux modes, « Des séries » (l'écran d'avant) et « Une
+  variable selon une autre » (`damir/CrossSection.tsx`) : deux listes, « Variable »
+  et « Détaillée selon », une carte de chaleur en parts de chaque ligne. Même
+  règle que l'angle du Panorama : bases couvrant le grand poste, filtres de
+  population appliqués ou nommés, modalités sous 1 % regroupées (douze lignes,
+  huit colonnes au plus), tableau complet.
+- **Fait** : l'onglet Variables et `DetailSection.tsx` sont retirés ; `detail.ts`
+  ne garde que les types et le croisement. Un ancien lien rouvre le Panorama ou
+  le croisement (`redirectVariables`).
+- **Décision de l'utilisateur** : « Croiser avec » devient « Détaillée selon ».
+  Camembert, carte de chaleur d'évolution et dénombrement ne restent que dans
+  Extraire.
+- **Tests** : 139 verts, build vert ; écran relu (ancien lien de croisement,
+  ancien lien simple, IJ motif × sexe avec ALD ignorée, retour au mode séries).
+
 ## Panorama · « Plus de variables », phase 1 (26/11/2026)
 
 - **Fait** : un septième angle du Panorama lit les cubes détaillés

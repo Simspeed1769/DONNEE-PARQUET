@@ -20,7 +20,7 @@ import { evaluate, type ExploreMeasure } from "../explore/model";
 import type { FormKey, FormOption, Slide } from "../panorama/slides";
 import type { AdvancedFilters } from "../types";
 import { formatValue } from "../utils";
-import type { DetailBase, DetailMetadata, DetailScope, DetailVariable, DetailView } from "./detail";
+import { SERVICE, type DetailBase, type DetailMetadata, type DetailScope, type DetailVariable, type DetailView } from "./detail";
 
 /** En deçà, une modalité n'a pas de barre à elle. */
 const SHARE = 0.01;
@@ -36,14 +36,22 @@ const REGION_VARIABLES = new Set(["org_reg", "exe_reg", "pre_reg", "etp_reg", "e
 export type VariableChoice = { value: string; base: DetailBase; variable: DetailVariable };
 export type VariableGroup = { label: string; choices: VariableChoice[] };
 
-/** Les variables offertes, rangées par base, pour le grand poste choisi. */
-export function variableGroups(detail: DetailMetadata, grandPost: string | null): VariableGroup[] {
+/** La prestation, qui n'est pas une colonne de variable mais se croise comme une. */
+const SERVICE_VARIABLE: DetailVariable = {
+  key: SERVICE, label: "Prestation", group: "", ordered: false, note: null, source: "PRS_NAT", options: [],
+};
+
+/** Les variables offertes, rangées par base, pour le grand poste choisi.
+ *
+ *  `crossing` : pour un croisement, l'âge, le sexe ou la prestation redeviennent
+ *  intéressants — c'est le taux *selon l'âge* qu'on cherche — et sont offerts. */
+export function variableGroups(detail: DetailMetadata, grandPost: string | null, crossing = false): VariableGroup[] {
   return detail.bases
     .filter((base) => grandPost === null || base.grand_posts.includes(grandPost))
     .map((base) => ({
       label: base.label,
-      choices: base.variables
-        .filter((variable) => !IN_PANORAMA.has(variable.key))
+      choices: [...base.variables, ...(crossing ? [SERVICE_VARIABLE] : [])]
+        .filter((variable) => crossing || !IN_PANORAMA.has(variable.key))
         .map((variable) => ({ value: `${base.key}:${variable.key}`, base, variable })),
     }))
     .filter((group) => group.choices.length);
