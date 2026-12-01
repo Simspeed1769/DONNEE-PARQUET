@@ -4,9 +4,11 @@ Instructions pour Claude Code sur ce dépôt.
 
 ## Où se trouve quoi
 
-- **Aucune feuille de route en cours à la racine.** Les missions achevées et
-  les prompts d'agent sont archivés dans `docs/missions/`, dont la dernière,
-  `MISSION_3_BLOCS.md`.
+- **Chantiers en cours, dans `docs/missions/`** :
+  `CHANTIER_3_ALD_NON_EXONERANTES.md` (réforme des ALD non exonérantes, arrêts
+  de travail) et `CHANTIER_2_DENTAIRE.md` (décret n° 2026-809, ticket modérateur
+  dentaire). Les missions achevées et les prompts d'agent sont archivés dans le
+  même dossier, dont la dernière, `MISSION_3_BLOCS.md`.
 - **`app/LISEZMOI.md` — la référence unique sur l'état du code.** Audit vérifié
   par lecture et par exécution : technologies, données, routes, écrans, règles,
   défauts connus. En cas de doute sur ce que fait l'application, c'est ce
@@ -17,9 +19,13 @@ Instructions pour Claude Code sur ce dépôt.
   design ; ils restent à la racine pour cette raison.
 - `app/` — le produit (`backend/`, `frontend/`). `data/` — les cubes.
   `tools/` — les scripts de fabrication des données, hors runtime.
-- `livrables/` — les livrables client : diapo, note de sources.
-  `docs/sources/` — les documents de référence, dont le descriptif des
-  variables Open DAMIR. `old/` — archives locales hors git : anciennes
+- `livrables/` — les livrables client, un dossier par étude :
+  `etude_roc/` (hospitalisation et ROC), `chantier3_ald/` (arrêts de travail,
+  classeur de calcul), `chantier2_dentaire/` (dentaire), `reformes_2027/` (note
+  et diapo sur les deux réformes ; leurs scripts sont dans `tools/reformes_2027/`).
+  `docs/sources/` — les documents de référence, dont les descriptifs des
+  variables Open DAMIR 2021 et 2024 (le millésime 2024 fait foi). `old/` —
+  archives locales hors git : anciennes
   versions du diapo, fichiers de travail périmés. `data/cube_parts3/` — les
   tranches annuelles de flux, entrée de deux scripts de `tools/`, hors git.
 

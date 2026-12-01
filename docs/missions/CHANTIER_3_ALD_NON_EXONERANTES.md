@@ -4,8 +4,10 @@
 > contrôle, 58 % minimum. Brut : 1 191 M€ par an (283 M€ en 2027, lecture large, celle que
 > donnent Egora et Assurance & Sécurité). **Le net (59,3 %, 640 M€) est retiré** : circulaire,
 > et il comparait des euros 2024 à des euros 2028 (45 % une fois projeté). L'écart avec l'État
-> n'est pas expliqué : notre estimation ne va pas au client. `Note_ALD_non_exonerantes.docx`
-> date d'avant cette révision.
+> n'est pas expliqué : notre estimation ne va pas au client. L'ancienne
+> `Note_ALD_non_exonerantes.docx`, antérieure à cette révision, a été retirée le
+> 01/12/2026 (elle reste dans l'historique git) ; la note à jour est
+> `livrables/reformes_2027/Reformes_2027_explication.docx`.
 
 *Ouvert le 24 novembre 2026. Échéance demandée : un livrable de POC et une
 quantification de l'impact fin novembre 2026.*
@@ -193,8 +195,8 @@ AT-MP d'ameli ; `tools/build_arrets.py` les remet et le journalise.
 
 ### Le résultat (25/11/2026)
 
-Livrables : `livrables/chantier3_ald/Note_ALD_non_exonerantes.docx` et
-`ALD_non_exonerantes_calcul.xlsx` (fabriqué par
+Livrables : `livrables/chantier3_ald/Note_ALD_non_exonerantes.docx` (retirée
+le 01/12/2026, périmée) et `ALD_non_exonerantes_calcul.xlsx` (fabriqué par
 `tools/etude_ald_non_exonerantes.py`, formules vivantes).
 
 Brut en régime permanent : **1,08 Md€ par an** (1,02 à 1,19), régime général,
