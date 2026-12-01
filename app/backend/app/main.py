@@ -94,6 +94,7 @@ from .mortality import (
     mortality_metadata,
     mortality_overview,
 )
+from .simulate import SimulationRequest, simulate
 from .population import (
     POPULATION_DIMENSIONS,
     POPULATION_MEASURES,
@@ -551,6 +552,19 @@ def ij_metadata_view() -> dict[str, Any]:
 def ij_overview_view(payload: IjOverviewRequest) -> dict[str, Any]:
     try:
         return ij_overview(repository, payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@lru_cache(maxsize=64)
+def _simulation_cached(payload_json: str) -> dict[str, Any]:
+    return simulate(repository, SimulationRequest.model_validate_json(payload_json))
+
+
+@app.post("/api/simulate")
+def simulate_route(payload: SimulationRequest) -> dict[str, Any]:
+    try:
+        return _simulation_cached(payload.model_dump_json())
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

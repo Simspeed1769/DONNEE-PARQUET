@@ -583,7 +583,7 @@ métadonnées d'une base absente renvoient un **404** plutôt qu'un 422.
 
 ---
 
-## 6. L'API — les 37 routes
+## 6. L'API — les 38 routes
 
 `GET` et `POST` uniquement. CORS ouvert aux seules origines de développement
 (`localhost:5173`, `127.0.0.1:5173`). Un middleware pose `no-store` sur l'HTML
@@ -610,6 +610,7 @@ et `immutable, max-age=31536000` sur `/assets/`.
 | `POST /api/pivot` | le croisé à deux dimensions : composantes brutes + formules | `lru_cache(32)` |
 | `GET /api/detail/meta` | les bases détaillées présentes, leurs variables et leurs modalités | `lru_cache(1)` + **cache disque** (7 s à froid) |
 | `POST /api/detail/view` | une variable par année, ou deux croisées : composantes + formules | `lru_cache(64)` |
+| `POST /api/simulate` | Simuler une réforme : bases de remboursement au taux actuel, totales et par âge, sexe, région, type de soin, avec la population (`simulate.py`) | `lru_cache(64)` |
 | `POST /api/detail/extraction/preview` · `.csv` · `.xlsx` | l'extraction d'une base détaillée | — |
 | `POST /api/ranking` | le classement d'un périmètre au niveau poste, sous-poste ou prestation : composantes par ligne et par type d'établissement, sans plafond de cellules | `lru_cache(32)` |
 
@@ -972,7 +973,7 @@ annoncer laquelle des deux issues avait eu lieu.
 
 ---
 
-## 10. Les neuf écrans, en détail
+## 10. Les dix écrans, en détail
 
 Navigation : barre latérale fixe, repliable (`Ctrl+\`, état en `localStorage`),
 quatre groupes.
@@ -1431,6 +1432,31 @@ d'agrégation ne provoque donc aucune requête.
 brutes pour un tableur ; le Tableau donne un agrégat lisible à l'écran.
 
 ---
+
+### 10.7 bis Simuler une réforme — `pages/SimulatePage.tsx` + `simulate/model.ts` + `backend/app/simulate.py`
+
+*Entré le 01/12/2026.* Trois étapes numérotées — **quels soins** (soins
+dentaires préréglés sur le décret n° 2026-809, ou un grand poste / poste /
+sous-poste), **quel taux** (le taux actuel parmi ceux qui pèsent au moins 1 % de
+la base, un curseur pour le nouveau), **pour qui** (« seulement ce que
+paieraient les contrats » : sans C2S ni régime local ; « sans le panier 100 %
+santé » pour le dentaire ; l'année de soins, la dernière consolidée par défaut).
+
+Le serveur renvoie des **bases** (`bse_ref`, lignes de type 0 et 1, `cube_tarif`) ;
+l'écran calcule le transfert, linéaire : base × écart de taux. Le curseur ne
+redemande donc rien. Le calcul est écrit sous le chiffre (« 5,23 Md€ × 10
+points = 523 M€ »). Le repère public (510 M€, Mutualité française) n'apparaît
+qu'au taux actuel du préréglage et toujours pour ses 10 points : comparer 510 M€
+à 15 points serait faux. Un exemple « pour 100 € de soins » montre avant/après.
+
+« Qui serait concerné » : âge, sexe, région, type de soin, en montant ou par
+habitant (population Insee de l'année la plus proche ; par habitant, jamais par
+assuré). « Appliquer à un portefeuille » : effectifs par tranche d'âge × moyenne
+nationale par habitant de la tranche.
+
+Contrôles (`tests/test_simulate.py`) : dentaire 2024 = 5 231,8 M€ de base, 523 M€
+pour 10 points, 441 sans 100 % santé, 431,5 pour les seuls contrats — les
+chiffres du classeur `Dentaire_decret_2026-809_calcul.xlsx`.
 
 ### 10.8 Extraire — `pages/ExtractionPage.tsx` (552 l.)
 

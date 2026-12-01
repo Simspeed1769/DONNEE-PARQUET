@@ -39,6 +39,25 @@
   la Cour égal à notre valeur de 2021.
 - **Reste** : l'écran « Simuler une réforme ».
 
+## Simuler une réforme, et rangement (01/12/2026)
+
+- **Fait** : un écran « Simuler une réforme » (barre latérale, rubrique SIMULER).
+  Trois étapes — quels soins, quel taux, pour qui —, un chiffre, son calcul écrit
+  en clair, un exemple pour 100 €, la répartition par âge, sexe, région et type de
+  soin (montant ou par habitant), et l'application à un portefeuille par âge.
+  Préréglage : le décret dentaire n° 2026-809 ; sinon tout grand poste.
+- **Décision** : le serveur renvoie des bases, l'écran multiplie ; le curseur
+  répond sans aller-retour. Le repère public est toujours comparé à son propre
+  scénario (10 points).
+- **Contrôlé** : le classeur dentaire retrouvé au dixième (523 / 441 / 431,5 M€) ;
+  Pharmacie à 65 % → 55 % : 878 M€ ; portefeuille de 8 000 seniors : 13 € par
+  assuré pour 15 points, contrats seuls.
+- **Rangement** : fichiers ROC dans `livrables/etude_roc/`, descriptifs 2021 et
+  2024 dans `docs/sources/`, diapo dentaire de Quynh-Le versé, ancienne note ALD
+  retirée ; `CLAUDE.md` à jour.
+- **Reste** : préréglages des décrets 2026-810 à 812 une fois leurs taux lus.
+- **Tests** : `test_simulate.py` (3) ; 142 verts, build vert.
+
 ## Comparer · une variable selon une autre ; l'onglet Variables retiré, phase 2 (26/11/2026)
 
 - **Fait** : Comparer a deux modes, « Des séries » (l'écran d'avant) et « Une

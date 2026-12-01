@@ -23,6 +23,7 @@ import type {
 import type { ArretsMetadata, ArretsOverview } from "./arrets/model";
 import type { IjMetadata, IjOverview } from "./arrets/motifs";
 import type { DetailExtractionRequest, DetailMetadata, DetailRequest, DetailView } from "./damir/detail";
+import type { Simulation, SimulationRequest } from "./simulate/model";
 import type { ExploreResponse } from "./explore/model";
 import type { PanoramaResponse } from "./panorama/model";
 import type { PivotResponse } from "./pivot/model";
@@ -387,6 +388,10 @@ export function getIjOverview(
 
 export function getDetailMetadata(signal?: AbortSignal): Promise<DetailMetadata> {
   return request<DetailMetadata>("/api/detail/meta", signal);
+}
+
+export function runSimulation(payload: SimulationRequest, signal?: AbortSignal): Promise<Simulation> {
+  return post<Simulation>("/api/simulate", payload, signal);
 }
 
 export function getDetailView(payload: DetailRequest, signal?: AbortSignal): Promise<DetailView> {

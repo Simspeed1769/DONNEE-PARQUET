@@ -34,11 +34,12 @@ const pageImports = {
   arrets: () => import("./pages/ArretsPage"),
   correlations: () => import("./pages/CorrelationsPage"),
   pivot: () => import("./pages/PivotPage"),
+  simulate: () => import("./pages/SimulatePage"),
   extraction: () => import("./pages/ExtractionPage"),
   methodology: () => import("./pages/MethodologyPage"),
 };
 
-const PAGES: PageKey[] = ["damir", "pathologies", "csp", "mortality", "population", "arrets", "correlations", "pivot", "extraction", "methodology"];
+const PAGES: PageKey[] = ["damir", "pathologies", "csp", "mortality", "population", "arrets", "correlations", "pivot", "simulate", "extraction", "methodology"];
 
 const DamirPage = lazyPage(() => pageImports.damir().then((module) => ({ default: module.DamirPage })));
 const PathologyPage = lazyPage(() => pageImports.pathologies().then((module) => ({ default: module.PathologyPage })));
@@ -48,6 +49,7 @@ const PopulationPage = lazyPage(() => pageImports.population().then((module) => 
 const ArretsPage = lazyPage(() => pageImports.arrets().then((module) => ({ default: module.ArretsPage })));
 const CorrelationsPage = lazyPage(() => pageImports.correlations().then((module) => ({ default: module.CorrelationsPage })));
 const PivotPage = lazyPage(() => pageImports.pivot().then((module) => ({ default: module.PivotPage })));
+const SimulatePage = lazyPage(() => pageImports.simulate().then((module) => ({ default: module.SimulatePage })));
 const ExtractionPage = lazyPage(() => pageImports.extraction().then((module) => ({ default: module.ExtractionPage })));
 const MethodologyPage = lazyPage(() => pageImports.methodology().then((module) => ({ default: module.MethodologyPage })));
 
@@ -74,7 +76,7 @@ class PageErrorBoundary extends Component<{ children: ReactNode }, { message: st
   }
 }
 
-type IconName = "explore" | "map" | "chart" | "grid" | "download" | "book" | "panel" | "link";
+type IconName = "explore" | "map" | "chart" | "grid" | "download" | "book" | "panel" | "link" | "sliders";
 type ExtractionSource = "damir" | "pathologies" | "csp" | "mortality" | "population" | "arrets" | "detail";
 
 function extractionSourceOf(value: string | null): ExtractionSource {
@@ -91,6 +93,7 @@ function Icon({ name }: { name: IconName }) {
     book: <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5z"/></>,
     panel: <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></>,
     link: <><path d="M10 13.5a4 4 0 0 0 5.7.4l3-3a4 4 0 0 0-5.7-5.7l-1.7 1.7"/><path d="M14 10.5a4 4 0 0 0-5.7-.4l-3 3a4 4 0 0 0 5.7 5.7l1.7-1.7"/></>,
+    sliders: <><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h4"/><path d="M12 17h8"/><circle cx="10" cy="17" r="2"/></>,
   };
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
@@ -185,6 +188,7 @@ function App() {
     if (page === "damir") return "Open DAMIR";
     if (page === "correlations") return "Croisements entre sources";
     if (page === "pivot") return "Croisé dynamique";
+    if (page === "simulate") return "Open DAMIR · taux de remboursement";
     if (page === "methodology") return "Sources & définitions";
     return "Open DAMIR";
   }, [page, extractionSource]);
@@ -206,6 +210,7 @@ function App() {
     if (page === "damir") return "DAMIR";
     if (page === "correlations") return "Croisements";
     if (page === "pivot") return "Tableau";
+    if (page === "simulate") return "Simuler";
     if (page === "methodology") return "Référentiel";
     return "DAMIR";
   }, [page, extractionSource]);
@@ -245,6 +250,10 @@ function App() {
             {navButton("correlations", "link", "Croisements")}
             {navButton("pivot", "grid", "Tableau")}
           </div>
+          <div className="nav-section">
+            <span className="nav-caption">SIMULER</span>
+            {navButton("simulate", "sliders", "Simuler une réforme")}
+          </div>
           <div className="nav-section nav-section-tools">
             <span className="nav-caption">EXTRAIRE</span>
             {navButton("extraction", "download", "Extraire")}
@@ -280,6 +289,7 @@ function App() {
           {page === "arrets" ? <ArretsPage key={`arrets-${routeVersion}`} routeVersion={routeVersion} onOpenExtraction={(params) => navigate("extraction", params)} onOpenDamir={(params) => navigate("damir", params)} onOpenMethodology={() => ouvrirReferentiel("sources")} /> : null}
           {page === "correlations" ? <CorrelationsPage key={`correlations-${routeVersion}`} onOpenMethodology={() => ouvrirReferentiel("sources")} /> : null}
           {page === "pivot" ? <PivotPage key={`pivot-${routeVersion}`} metadata={metadata} routeVersion={routeVersion} onOpenExtraction={(params) => navigate("extraction", params)} onOpenMethodology={() => ouvrirReferentiel("mesures")} /> : null}
+          {page === "simulate" ? <SimulatePage key={`simulate-${routeVersion}`} metadata={metadata} routeVersion={routeVersion} /> : null}
           {page === "extraction" ? <ExtractionPage key={`extraction-${routeVersion}`} metadata={metadata} routeVersion={routeVersion} onSourceChange={setExtractionSource} onOpenMethodology={() => ouvrirReferentiel("mesures")} /> : null}
           {page === "methodology" ? <MethodologyPage key={`methodology-${routeVersion}`} routeVersion={routeVersion} /> : null}
         </Suspense></PageErrorBoundary>}
