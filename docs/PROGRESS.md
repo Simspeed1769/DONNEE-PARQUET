@@ -45,9 +45,9 @@
   modérateur, dépassement ; dentaire 2024 : 32 / 21 / 47 € → 26 / 27 / 47 €) ;
   le portefeuille en € par assuré et par mois, effectifs collés depuis un
   tableur ; deux scénarios côte à côte avec leur écart.
-- **Comparer** : « Que comparez-vous ? » en tête, en boutons par famille, la
-  mesure à côté ; les séries juste dessous ; « Sur quel périmètre ? » ensuite ;
-  titre du graphique en phrase.
+- **Comparer** : un bloc « Que comparez-vous ? » essayé puis retiré — Simon
+  veut le même format que les autres écrans. Reste le titre à leur manière :
+  « Montant remboursé · 5 grands postes comparés ».
 - **Filtre ALD** : remplacé par la variable EXO_MTF, ses 23 modalités et deux
   raccourcis (ALD exonérante = motifs 41 à 46, ou son contraire). Anciens liens
   `ald=` convertis ; cube des règlements : traduction exacte ou refus.

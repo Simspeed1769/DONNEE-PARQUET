@@ -86,7 +86,7 @@ function formsFromParams(params: URLSearchParams): Partial<Record<SlideKey, Form
  *  chose qui empêche une courbe de circuler sans qu'on sache sur quelle
  *  population elle porte.
  */
-export function scopeSummary(metadata: Metadata, filters: AdvancedFilters,
+function scopeSummary(metadata: Metadata, filters: AdvancedFilters,
                       subjectLabel: string): string {
   const named = (codes: number[], options: Array<{ code: number; label: string }>,
                  whole: string, plural: (count: number) => string): string => {
