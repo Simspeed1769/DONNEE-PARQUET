@@ -21,6 +21,7 @@
  */
 
 import type { AdvancedFilters, CodeOption, Metadata } from "../types";
+import { motivesShortcutLabel } from "../utils";
 
 /** Le périmètre d'une série : un jeu de filtres complet, ou rien — auquel cas
  *  la série suit le périmètre commun. */
@@ -220,7 +221,7 @@ export function scopeChips(scope: SeriesScope | undefined, base: AdvancedFilters
   if (differs("motives") && scope.motives.length) {
     chips.push({
       field: "motives",
-      text: named(scope.motives, metadata.motives, (count) => `${count} motifs d’exonération`),
+      text: motivesShortcutLabel(metadata, scope.motives) ?? named(scope.motives, metadata.motives, (count) => `${count} motifs d’exonération`),
     });
   }
   if (differs("c2s") && scope.c2s.length) {

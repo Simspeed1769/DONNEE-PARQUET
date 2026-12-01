@@ -196,7 +196,12 @@ def simulate(repo: SimulationRepository, payload: SimulationRequest) -> dict[str
                    SUM(c.bse_ref) FILTER (WHERE COALESCE(t.libelle, '') LIKE '%RAC 0%') AS zero_charge
             {source} WHERE {common} AND c.rem_tau = ?""", scope_params)[0]
     base = float(totals["base"] or 0.0)
-    kept_base = float(repo.query(f"SELECT SUM(c.bse_ref) AS base {source} WHERE {scope_sql}", scope_params)[0]["base"] or 0.0)
+    kept = repo.query(f"SELECT SUM(c.bse_ref) AS base, SUM(c.depas) AS overrun {source} WHERE {scope_sql}", scope_params)[0]
+    kept_base = float(kept["base"] or 0.0)
+    # Le dépassement des mêmes lignes : prix facturé = base + dépassement. La
+    # réforme ne le touche pas, mais sans lui « 100 € de soins » cache ce que
+    # le patient et sa complémentaire paient déjà au-delà du tarif.
+    kept_overrun = float(kept["overrun"] or 0.0)
 
     population = _population(repo, year)
 
@@ -235,7 +240,7 @@ def simulate(repo: SimulationRepository, payload: SimulationRequest) -> dict[str
         "years": years, "year": year,
         "rates": rates, "current_rate": asked,
         "proposed_rate": preset.proposed if preset else max(0, asked - 10),
-        "base": base, "kept_base": kept_base,
+        "base": base, "kept_base": kept_base, "kept_overrun": kept_overrun,
         "reimbursed": float(totals["rem"] or 0.0),
         "excluded": {"c2s": float(totals["c2s"] or 0.0), "local_regime": float(totals["local_regime"] or 0.0),
                      "zero_charge": float(totals["zero_charge"] or 0.0) if preset and preset.has_zero_charge else None},

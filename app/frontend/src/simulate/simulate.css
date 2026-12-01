@@ -125,3 +125,58 @@
 @media (prefers-reduced-motion: reduce) {
   .simulate-bar span { transition: none; }
 }
+
+/* Pour 100 € facturés : le dépassement, troisième morceau, en gris de série. */
+.simulate-bar-over { color: var(--ink); background: var(--series-other); }
+.simulate-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0 92px; color: var(--ink-muted); font-size: .64rem; }
+.simulate-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.simulate-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.simulate-chain-note { margin: 8px 0 0 92px; color: var(--ink-secondary); font-size: .7rem; line-height: 1.5; }
+
+/* Garder un scénario, puis le comparer à celui de l'écran. */
+.simulate-keep {
+  display: block;
+  margin: 12px 0 0;
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--ink-secondary);
+  background: var(--surface);
+  font: inherit;
+  font-size: .7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.simulate-keep:hover { border-color: var(--accent); color: var(--ink); }
+.simulate-compare { margin-top: 18px; padding: 16px 20px; }
+.simulate-compare-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.simulate-compare-head h2 { margin: 0; color: var(--ink); font-size: .95rem; }
+.simulate-compare-head button { border: 0; color: var(--ink-muted); background: none; font: inherit; font-size: .7rem; text-decoration: underline; cursor: pointer; }
+.simulate-compare-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.simulate-compare-card { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.simulate-compare-card strong { display: block; color: var(--ink); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.simulate-compare-card p { margin: 6px 0 0; color: var(--ink-secondary); font-size: .7rem; line-height: 1.45; }
+.simulate-compare-gap { background: var(--surface-sunken); }
+.simulate-compare-gap strong { color: var(--accent); }
+
+/* Coller une structure de portefeuille. */
+.simulate-paste-toggle { margin: 4px 0 0; padding: 0; border: 0; color: var(--accent); background: none; font: inherit; font-size: .72rem; font-weight: 700; cursor: pointer; }
+.simulate-paste { display: block; margin-top: 10px; }
+.simulate-paste span { display: block; margin: 0 0 6px 2px; color: var(--ink-muted); font-size: .68rem; line-height: 1.45; }
+.simulate-paste textarea {
+  width: 100%;
+  max-width: 520px;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+  font-size: .72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 760px) {
+  .simulate-compare-grid { grid-template-columns: 1fr; }
+  .simulate-legend, .simulate-chain-note { margin-left: 0; }
+}

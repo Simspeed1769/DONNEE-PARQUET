@@ -70,8 +70,10 @@ endroit (`FORMULAS` dans `explore.py`).
 | Interface | React 19.1 · TypeScript 5.9 · Vite 7.1 · ECharts 6.1 · CSS natif |
 | Explicitement absents | NumPy, SciPy, pandas, statsmodels · react-router, Redux/Zustand, Tailwind, MUI, axios, react-query, toute lib d'animation |
 
-**Neuf écrans** : DAMIR · Pathologies · CSP · Mortalité · Population ·
-Croisements · Tableau · Extraire · Données & méthode.
+**Huit écrans en service** : DAMIR · Pathologies · CSP · Mortalité · Population ·
+Arrêts de travail · Simuler une réforme · Extraire · Données & méthode.
+Croisements et Tableau sont **débranchés** depuis le 01/12/2026 (code et routes
+conservés, plus d'entrée dans la navigation).
 
 **État de santé au 15 août 2026.**
 
@@ -981,8 +983,13 @@ quatre groupes.
 | Groupe | Entrées |
 |---|---|
 | **EXPLORER** | DAMIR · Pathologies · CSP · Mortalité · Population · Arrêts de travail |
-| **CROISER** | Croisements · Tableau |
+| **SIMULER** | Simuler une réforme |
 | **EXTRAIRE** | Extraire |
+
+Croisements et Tableau ont quitté la navigation le 01/12/2026, à la demande de
+l'utilisateur (« pas clair, on verra plus tard ») : leurs pages, leurs routes
+serveur et leurs tests restent en place ; `?page=correlations` et `?page=pivot`
+ouvrent DAMIR.
 | **RÉFÉRENTIEL** | Données & méthode |
 
 La barre du haut porte : le fil « Forsides › contexte », une puce de source
@@ -1004,15 +1011,30 @@ Coquille à deux sections, Panorama et Comparer. Elle possède l'état partagé
 **avant** que quoi que ce soit ne les lise (`damir/legacyCompare.ts`) : un lien
 vers l'ancienne « comparaison des prestations » ou l'ancienne « comparaison
 libre » rouvre Comparer dans le même état, pas une page vide. Un lien vers
-l'ancien onglet Variables (retiré le 26/11/2026) rouvre l'angle « Plus de
-variables » du Panorama, ou Comparer en croisement s'il croisait deux variables
-(`redirectVariables`).
+l'ancien onglet Variables (retiré le 26/11/2026) ou vers le croisement de
+Comparer (retiré le 01/12/2026) rouvre l'angle « Plus de variables » du Panorama
+sur la variable en ligne (`redirectVariables`).
+
+**Comparer se lit dans l'ordre de la question** (01/12/2026) : ① « Que
+comparez-vous ? » — des boutons rangés par famille (des soins, des personnes,
+le cadre du soin, librement) et la mesure à côté (`damir/CompareQuestion.tsx`) ;
+les séries comparées juste dessous ; ② « Sur quel périmètre ? » — la barre de
+filtres ; puis le graphique, titré en phrase (« Montant remboursé selon le grand
+poste, 2015–2024 ») avec le périmètre en sous-titre.
+
+**Le motif d'exonération remplace le filtre « ALD exonérante »** (01/12/2026).
+La colonne `ald` des cubes n'est que le regroupement EXO_MTF 41 à 46 : le filtre
+montre désormais la variable d'Open DAMIR telle quelle, ses 23 modalités, avec
+deux raccourcis (« ALD exonérante », « Hors ALD exonérante »). Un ancien lien
+`ald=1` devient `motives=41,…,46`. Le cube des règlements n'a que `ald` : un
+filtre de motifs qui équivaut exactement au regroupement s'y traduit
+(`motives_as_ald`), tout autre est refusé.
 
 En-tête : amorce « Open DAMIR · Assurance Maladie », titre, puce de statut
 (`{année} · en consolidation` si l'année de fin dépasse la consolidation), lien
 « Données & méthode → ».
 
-#### Les cubes détaillés (`damir/moreVariables.ts`, `damir/detail.ts`, `damir/CrossSection.tsx`, `backend/app/detail.py`)
+#### Les cubes détaillés (`damir/moreVariables.ts`, `damir/detail.ts`, `backend/app/detail.py`)
 
 Les variables que le cube principal ne porte pas, depuis les quatre cubes
 détaillés : taux et remboursement, praticiens et prescripteurs, établissements,
@@ -1020,10 +1042,9 @@ indemnités journalières. Ils se lisent à deux endroits, seulement si un cube
 détaillé est sur le poste :
 
 - **une variable seule** : l'angle « Plus de variables » du Panorama ;
-- **une variable selon une autre** : Comparer, mode « Une variable selon une
-  autre » (carte de chaleur, en parts de chaque ligne si la mesure s'additionne,
-  sur la dernière année du périmètre). Les deux variables viennent de la même
-  base ; âge, sexe, région et prestation y sont offerts.
+- **une variable selon une autre** : débranché le 01/12/2026 (Comparer, mode
+  « Une variable selon une autre ») ; `CrossSection.tsx` et `crossReading` sont
+  conservés pour y revenir.
 
 Dans les deux cas, seules les bases qui couvrent le grand poste choisi sont
 proposées ; les filtres de population s'appliquent si la base porte la colonne,
@@ -1347,6 +1368,8 @@ ont un libellé, réponse en 0,7 s.
 
 ### 10.6 Croisements — `pages/CorrelationsPage.tsx` + `correlations/GuidedPanel.tsx`
 
+> **Débranché le 01/12/2026** : plus d'entrée dans la navigation, code conservé.
+
 **Une seule porte d'entrée : le mode Guidé.** L'écran a longtemps offert trois
 modes ; choisir entre « Lien », « Modèle » et « Guidé » était déjà une question
 de spécialiste, posée avant même la question de fond.
@@ -1402,6 +1425,8 @@ exportée.
 
 ### 10.7 Tableau — `pages/PivotPage.tsx`
 
+> **Débranché le 01/12/2026** : plus d'entrée dans la navigation, code conservé.
+
 Un **croisé dynamique** sur le cube DAMIR : deux axes, une mesure, une
 agrégation. L'objet que tout le monde a manipulé dans un tableur, donc zéro
 apprentissage.
@@ -1447,12 +1472,24 @@ l'écran calcule le transfert, linéaire : base × écart de taux. Le curseur ne
 redemande donc rien. Le calcul est écrit sous le chiffre (« 5,23 Md€ × 10
 points = 523 M€ »). Le repère public (510 M€, Mutualité française) n'apparaît
 qu'au taux actuel du préréglage et toujours pour ses 10 points : comparer 510 M€
-à 15 points serait faux. Un exemple « pour 100 € de soins » montre avant/après.
+à 15 points serait faux.
+
+**Pour 100 € facturés** : prix = base + dépassement (`kept_overrun`, même
+périmètre). Trois morceaux, aujourd'hui et demain — Sécu, ticket modérateur,
+dépassement — pour voir que la réforme ne déplace que la frontière entre les deux
+premiers. Dentaire 2024 : 32 / 21 / 47 € aujourd'hui, 26 / 27 / 47 € à 50 %.
+
+**Deux scénarios** : « Garder ce scénario pour comparer » fige le chiffre de
+l'écran ; on règle le suivant, et les deux s'affichent côte à côte avec l'écart
+(523 M€ tous financeurs contre 432 M€ contrats seuls : −92 M€, −18 %).
 
 « Qui serait concerné » : âge, sexe, région, type de soin, en montant ou par
 habitant (population Insee de l'année la plus proche ; par habitant, jamais par
 assuré). « Appliquer à un portefeuille » : effectifs par tranche d'âge × moyenne
-nationale par habitant de la tranche.
+nationale par habitant de la tranche ; résultat en € par assuré **et par mois**.
+Les effectifs se tapent ou se collent depuis un tableur (`parsePortfolio` : une
+ligne par âge ou par tranche, l'âge d'abord, l'effectif en dernier ; les âges
+fins s'additionnent dans leur tranche).
 
 Contrôles (`tests/test_simulate.py`) : dentaire 2024 = 5 231,8 M€ de base, 523 M€
 pour 10 points, 441 sans 100 % santé, 431,5 pour les seuls contrats — les

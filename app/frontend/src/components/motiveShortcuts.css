@@ -1,0 +1,16 @@
+/* Les deux raccourcis du motif d'exonération : « ALD exonérante » et son
+   contraire, posés sous la liste des motifs. Couleurs : theme.css. */
+
+.motive-shortcuts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.motive-shortcuts button {
+  padding: 4px 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--ink-secondary);
+  background: var(--surface);
+  font: inherit;
+  font-size: .62rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.motive-shortcuts button[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }

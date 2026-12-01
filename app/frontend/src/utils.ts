@@ -122,6 +122,32 @@ export function defaultFilters(metadata: Metadata): AdvancedFilters {
   };
 }
 
+/** Les six motifs d'exonération au titre d'une ALD : EXO_MTF 41 à 46. Le
+ *  filtre « ALD exonérante » n'est que ce regroupement de la vraie variable. */
+export const ALD_MOTIVES = [41, 42, 43, 44, 45, 46];
+
+/** Les deux raccourcis du motif d'exonération, pris parmi les motifs du cube. */
+export function motiveShortcuts(metadata: Metadata): { ald: number[]; other: number[] } {
+  const codes = metadata.motives.map((item) => item.code);
+  return {
+    ald: codes.filter((code) => ALD_MOTIVES.includes(code)),
+    other: codes.filter((code) => !ALD_MOTIVES.includes(code)),
+  };
+}
+
+export function sameCodes(left: number[], right: number[]): boolean {
+  return left.length === right.length && left.every((code) => right.includes(code));
+}
+
+/** Le nom d'une sélection de motifs qui est l'un des deux raccourcis. */
+export function motivesShortcutLabel(metadata: Metadata, motives: number[]): string | null {
+  if (!motives.length) return null;
+  const { ald, other } = motiveShortcuts(metadata);
+  if (sameCodes(motives, ald)) return "ALD exonérante (motifs 41 à 46)";
+  if (sameCodes(motives, other)) return "hors ALD exonérante";
+  return null;
+}
+
 const ARRAY_FIELDS = ["service_codes", "sexes", "ages", "regions", "insurances", "envelopes", "sectors", "facilities", "motives", "c2s"] as const;
 
 export function filtersFromSearch(metadata: Metadata, params: URLSearchParams, prefix = ""): AdvancedFilters {
@@ -142,6 +168,13 @@ export function filtersFromSearch(metadata: Metadata, params: URLSearchParams, p
     const raw = read(field);
     result[field] = raw ? raw.split(",").map(Number).filter(Number.isFinite) : [];
   });
+  // Un ancien lien « ALD / hors ALD » devient la sélection de motifs qui lui
+  // équivaut : le filtre reste visible, sous le nom de la vraie variable.
+  if (result.ald !== null && metadata.motives.length && !result.motives.length) {
+    const { ald, other } = motiveShortcuts(metadata);
+    result.motives = result.ald ? ald : other;
+    result.ald = null;
+  }
   return result;
 }
 

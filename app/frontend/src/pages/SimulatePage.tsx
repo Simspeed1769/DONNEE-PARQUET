@@ -16,8 +16,8 @@ import { ChartShell } from "../components/ChartShell";
 import { InfoHint } from "../components/InfoHint";
 import { PageHero } from "../components/PageHero";
 import {
-  AGE_BANDS, BREAKDOWNS, portfolioCost, transferOf,
-  type BreakdownKey, type Simulation, type SimulationRequest,
+  AGE_BANDS, BREAKDOWNS, parsePortfolio, perHundred, portfolioCost, transferOf,
+  type BreakdownKey, type Scenario, type Simulation, type SimulationRequest,
 } from "../simulate/model";
 import type { HierarchyOptions, Metadata } from "../types";
 import { formatValue } from "../utils";
@@ -62,6 +62,9 @@ export function SimulatePage({ metadata, routeVersion }: Props) {
   const [breakdown, setBreakdown] = useState<BreakdownKey>(() => (params.get("sim_by") as BreakdownKey) || "age");
   const [mode, setMode] = useState(() => params.get("sim_mode") ?? "amount");
   const [counts, setCounts] = useState<Record<string, number>>({});
+  const [pasting, setPasting] = useState(false);
+  /** Le scénario gardé, pour le comparer à celui de l'écran. */
+  const [kept, setKept] = useState<Scenario | null>(null);
 
   const custom = perimeter === CUSTOM;
   const request: SimulationRequest = {
@@ -125,7 +128,11 @@ export function SimulatePage({ metadata, routeVersion }: Props) {
   const shownMode = people ? mode : "amount";
   const scopeText = result
     ? `${result.label} · ${current} % → ${target} % · ${result.year}${contractsOnly ? " · contrats seulement" : ""}`
+      + (zeroCharge ? " · sans le 100 % santé" : "")
     : "";
+  const scenario: Scenario | null = result && transfer !== null
+    ? { scope: scopeText, transfer, base: result.kept_base, overrun: result.kept_overrun, current, target }
+    : null;
 
   const buildChart = (palette: ChartTokens) => {
     if (!result || !delta) return null;
@@ -291,6 +298,9 @@ export function SimulatePage({ metadata, routeVersion }: Props) {
                     <InfoHint label="la source du repère">{result.reference.source}</InfoHint>
                   </p>
                 ) : null}
+                <button type="button" className="simulate-keep" onClick={() => setKept(scenario)}>
+                  {kept ? "Garder celui-ci à la place" : "Garder ce scénario pour comparer"}
+                </button>
                 {!contractsOnly && result.excluded.c2s + result.excluded.local_regime > 0 ? (
                   <p className="simulate-reference">
                     Dont {money(Math.abs(transferOf(result.excluded.c2s, current, target)))} pour les bénéficiaires de la C2S
@@ -302,20 +312,11 @@ export function SimulatePage({ metadata, routeVersion }: Props) {
             )}
           </div>
 
-          <div className="simulate-example" aria-label="Exemple pour 100 € de soins">
-            <span className="simulate-label">Pour 100 € de soins au tarif de la Sécu</span>
-            {[{ key: "before", label: "Aujourd’hui", rate: current }, { key: "after", label: "Demain", rate: target }].map((item) => (
-              <div key={item.key} className="simulate-bar-row">
-                <span className="simulate-bar-name">{item.label}</span>
-                <div className="simulate-bar">
-                  <span className="simulate-bar-amo" style={{ width: `${item.rate}%` }}>{item.rate >= 18 ? `Sécu ${euros(item.rate)}` : ""}</span>
-                  <span className="simulate-bar-comp" style={{ width: `${100 - item.rate}%` }}>{100 - item.rate >= 18 ? `Complémentaire ${euros(100 - item.rate)}` : ""}</span>
-                </div>
-              </div>
-            ))}
-          </div>
+          <ChainExample base={result.kept_base} overrun={result.kept_overrun} current={current} target={target} year={result.year} />
         </section>
       ) : null}
+
+      {kept && scenario ? <ScenarioComparison kept={kept} shown={scenario} onClear={() => setKept(null)} /> : null}
 
       {result && delta !== 0 ? (
         <ChartShell
@@ -346,8 +347,22 @@ export function SimulatePage({ metadata, routeVersion }: Props) {
         <details className="panel simulate-portfolio">
           <summary>Appliquer à un portefeuille</summary>
           <p className="simulate-detail">
-            Indiquez le nombre d’assurés par tranche d’âge. Chacun reçoit la moyenne nationale par habitant de sa tranche.
+            Indiquez le nombre d’assurés par tranche d’âge, ou collez-les depuis un tableur. Chacun reçoit la moyenne
+            nationale par habitant de sa tranche.
           </p>
+          <button type="button" className="simulate-paste-toggle" aria-expanded={pasting} onClick={() => setPasting((open) => !open)}>
+            {pasting ? "Fermer" : "Coller depuis un tableur"}
+          </button>
+          {pasting ? (
+            <label className="simulate-paste">
+              <span>
+                Une ligne par âge ou par tranche : l’âge (ou le début de tranche), puis l’effectif.
+                Les âges fins s’additionnent dans leur tranche.
+              </span>
+              <textarea rows={5} placeholder={"60-69\t5 000\n70-79\t3 000"}
+                onChange={(event) => { const next = parsePortfolio(event.target.value); if (Object.keys(next).length) setCounts(next); }} />
+            </label>
+          ) : null}
           <div className="simulate-portfolio-grid">
             {ageRows.map((row) => (
               <label key={row.code}><span>{row.label}</span>
@@ -359,7 +374,8 @@ export function SimulatePage({ metadata, routeVersion }: Props) {
           {portfolio.people ? (
             <p className="simulate-portfolio-result">
               <strong>{Math.abs(portfolio.total) >= 1e6 ? money(Math.abs(portfolio.total)) : euros(Math.abs(portfolio.total))} par an</strong> pour {new Intl.NumberFormat("fr-FR").format(portfolio.people)} assurés,
-              soit {cents(Math.abs(portfolio.total) / portfolio.people)} par assuré
+              soit <strong>{cents(Math.abs(portfolio.total) / portfolio.people / 12)} par assuré et par mois</strong>
+              {" "}({cents(Math.abs(portfolio.total) / portfolio.people)} par an)
               {delta > 0 ? " de plus à la charge du portefeuille." : " de moins à la charge du portefeuille."}
             </p>
           ) : null}
@@ -370,6 +386,85 @@ export function SimulatePage({ metadata, routeVersion }: Props) {
         </details>
       ) : null}
     </div>
+  );
+}
+
+/** Pour 100 € facturés : la Sécu, le ticket modérateur, le dépassement —
+ *  aujourd'hui et demain. Le décret ne déplace que la frontière entre les deux
+ *  premiers ; le dépassement, lui, reste où il est. */
+function ChainExample({ base, overrun, current, target, year }: {
+  base: number; overrun: number; current: number; target: number; year: number;
+}) {
+  const rows = [
+    { key: "before", label: "Aujourd’hui", ...perHundred(base, overrun, current) },
+    { key: "after", label: "Demain", ...perHundred(base, overrun, target) },
+  ];
+  // L'écart se calcule avant l'arrondi : 31,6 € − 26,4 € font 5 €, pas 32 − 26.
+  const price = base + Math.max(0, overrun);
+  const moved = Math.round((current - target) * (price > 0 ? base / price : 1));
+  const label = (name: string, value: number) => (value >= 16 ? `${name} ${euros(value)}` : value >= 7 ? euros(value) : "");
+  return (
+    <div className="simulate-example" aria-label="Exemple pour 100 € facturés">
+      <span className="simulate-label">
+        Pour 100 € facturés
+        <InfoHint label="le prix facturé">
+          {`Prix facturé = base de remboursement (le tarif de la Sécu) + dépassement. Moyenne du périmètre en ${year} : `
+            + `${money(base)} de base et ${money(Math.max(0, overrun))} de dépassements. Le ticket modérateur est la part `
+            + "de la base que la Sécu ne paie pas : un contrat responsable le couvre en entier. Le dépassement est couvert "
+            + "selon les garanties du contrat, le reste est payé par le patient."}
+        </InfoHint>
+      </span>
+      {rows.map((item) => (
+        <div key={item.key} className="simulate-bar-row">
+          <span className="simulate-bar-name">{item.label}</span>
+          <div className="simulate-bar">
+            <span className="simulate-bar-amo" style={{ width: `${item.secu}%` }}>{label("Sécu", item.secu)}</span>
+            <span className="simulate-bar-comp" style={{ width: `${item.copay}%` }}>{label("Ticket mod.", item.copay)}</span>
+            {item.overrun > 0 ? <span className="simulate-bar-over" style={{ width: `${item.overrun}%` }}>{label("Dépassement", item.overrun)}</span> : null}
+          </div>
+        </div>
+      ))}
+      <div className="simulate-legend" aria-hidden="true">
+        <span><i className="simulate-bar-amo" />Sécu</span>
+        <span><i className="simulate-bar-comp" />Ticket modérateur</span>
+        {rows[0].overrun > 0 ? <span><i className="simulate-bar-over" />Dépassement</span> : null}
+      </div>
+      {moved !== 0 ? (
+        <p className="simulate-chain-note">
+          {euros(Math.abs(moved))} {moved > 0 ? "passent de la Sécu au ticket modérateur" : "reviennent du ticket modérateur à la Sécu"}
+          {rows[0].overrun > 0 ? ` ; le dépassement (${euros(rows[0].overrun)}) ne bouge pas.` : "."}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Deux scénarios côte à côte : celui qu'on a gardé, celui de l'écran. */
+function ScenarioComparison({ kept, shown, onClear }: { kept: Scenario; shown: Scenario; onClear: () => void }) {
+  const gap = shown.transfer - kept.transfer;
+  const share = kept.transfer ? gap / Math.abs(kept.transfer) : null;
+  const sign = (value: number) => (value > 0 ? "+" : value < 0 ? "−" : "");
+  return (
+    <section className="panel simulate-compare" aria-label="Deux scénarios comparés">
+      <div className="simulate-compare-head">
+        <h2>Deux scénarios</h2>
+        <button type="button" onClick={onClear}>Effacer le scénario gardé</button>
+      </div>
+      <div className="simulate-compare-grid">
+        {[{ key: "A", title: "Gardé", item: kept }, { key: "B", title: "À l’écran", item: shown }].map(({ key, title, item }) => (
+          <div key={key} className="simulate-compare-card">
+            <span className="simulate-label">{key} · {title}</span>
+            <strong>{money(Math.abs(item.transfer))}</strong>
+            <p>{item.scope}</p>
+          </div>
+        ))}
+        <div className="simulate-compare-card simulate-compare-gap">
+          <span className="simulate-label">Écart B − A</span>
+          <strong>{gap === 0 ? "Aucun" : `${sign(gap)}${money(Math.abs(gap))}`}</strong>
+          <p>{share === null || gap === 0 ? "Les deux scénarios coûtent autant." : `${sign(gap)}${Math.abs(Math.round(share * 100))} % par rapport à A`}</p>
+        </div>
+      </div>
+    </section>
   );
 }
 

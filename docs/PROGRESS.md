@@ -39,6 +39,23 @@
   la Cour égal à notre valeur de 2021.
 - **Reste** : l'écran « Simuler une réforme ».
 
+## Simuler · trois ajouts ; Comparer plus lisible ; le vrai motif d'exonération (01/12/2026, suite)
+
+- **Simuler** : la chaîne complète « pour 100 € facturés » (Sécu, ticket
+  modérateur, dépassement ; dentaire 2024 : 32 / 21 / 47 € → 26 / 27 / 47 €) ;
+  le portefeuille en € par assuré et par mois, effectifs collés depuis un
+  tableur ; deux scénarios côte à côte avec leur écart.
+- **Comparer** : « Que comparez-vous ? » en tête, en boutons par famille, la
+  mesure à côté ; les séries juste dessous ; « Sur quel périmètre ? » ensuite ;
+  titre du graphique en phrase.
+- **Filtre ALD** : remplacé par la variable EXO_MTF, ses 23 modalités et deux
+  raccourcis (ALD exonérante = motifs 41 à 46, ou son contraire). Anciens liens
+  `ald=` convertis ; cube des règlements : traduction exacte ou refus.
+- **Débranché, code conservé** : Croisements, Tableau, et le mode « une variable
+  selon une autre » de Comparer — demande de l'utilisateur, « on verra plus tard ».
+- **Tests** : `test_motives_ald.py` (2), dépassement dentaire 2024 = 4 689 M€ ;
+  144 verts, build vert.
+
 ## Simuler une réforme, et rangement (01/12/2026)
 
 - **Fait** : un écran « Simuler une réforme » (barre latérale, rubrique SIMULER).

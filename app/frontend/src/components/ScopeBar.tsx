@@ -19,8 +19,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { getHierarchy } from "../api";
 import type { AdvancedFilters, HierarchyOptions, Metadata } from "../types";
-import { defaultFilters } from "../utils";
+import { defaultFilters, motiveShortcuts, sameCodes } from "../utils";
+import { InfoHint } from "./InfoHint";
 import { MultiSelect } from "./MultiSelect";
+import "./motiveShortcuts.css";
 
 const EMPTY_OPTIONS: HierarchyOptions = { posts: [], sub_posts: [], services: [] };
 
@@ -318,26 +320,31 @@ export function ScopeBar({ metadata, value, onChange, children, hidden = [], loa
                   value={draft.envelopes}
                   onChange={(envelopes) => patch({ envelopes })}
                 />
-                <label className="scope-bar-drawer-field">
-                  <span>ALD exonérante</span>
-                  <select
-                    value={draft.ald === null ? "" : String(draft.ald)}
-                    onChange={(event) => patch({ ald: event.target.value === "" ? null : Number(event.target.value) })}
-                  >
-                    <option value="">ALD ou non</option>
-                    <option value="1">ALD</option>
-                    <option value="0">Hors ALD</option>
-                  </select>
-                </label>
-                {metadata.motives.length ? (
-                  <MultiSelect
-                    label="Motif d’exonération"
-                    emptyLabel="Tous"
-                    options={metadata.motives.map((item) => ({ value: item.code, label: item.label }))}
-                    value={draft.motives}
-                    onChange={(motives) => patch({ motives })}
-                  />
-                ) : null}
+                {/* Un cube sans motif détaillé n'a que le regroupement ALD. */}
+                {!metadata.motives.length ? (
+                  <label className="scope-bar-drawer-field">
+                    <span>ALD exonérante</span>
+                    <select
+                      value={draft.ald === null ? "" : String(draft.ald)}
+                      onChange={(event) => patch({ ald: event.target.value === "" ? null : Number(event.target.value) })}
+                    >
+                      <option value="">ALD ou non</option>
+                      <option value="1">ALD</option>
+                      <option value="0">Hors ALD</option>
+                    </select>
+                  </label>
+                ) : (
+                  <div>
+                    <MultiSelect
+                      label="Motif d’exonération du ticket modérateur"
+                      emptyLabel="Tous"
+                      options={metadata.motives.map((item) => ({ value: item.code, label: item.label }))}
+                      value={draft.motives}
+                      onChange={(motives) => patch({ motives, ald: null })}
+                    />
+                    <MotiveShortcuts metadata={metadata} value={draft.motives} onChange={(motives) => patch({ motives, ald: null })} />
+                  </div>
+                )}
                 {metadata.c2s.length ? (
                   <MultiSelect
                     label="Complémentaire santé solidaire"
@@ -361,5 +368,26 @@ export function ScopeBar({ metadata, value, onChange, children, hidden = [], loa
 
       <div className={`pathology-loading-track ${loading ? "active" : ""}`}><span /></div>
     </section>
+  );
+}
+
+/** Les deux raccourcis du motif d'exonération. La variable est celle d'Open
+ *  DAMIR (EXO_MTF), telle que publiée ; « ALD exonérante » n'en est que le
+ *  regroupement des motifs 41 à 46, coché d'un clic. */
+export function MotiveShortcuts({ metadata, value, onChange }: {
+  metadata: Metadata; value: number[]; onChange: (motives: number[]) => void;
+}) {
+  const { ald, other } = motiveShortcuts(metadata);
+  if (!ald.length) return null;
+  return (
+    <div className="motive-shortcuts">
+      <button type="button" aria-pressed={sameCodes(value, ald)} onClick={() => onChange(sameCodes(value, ald) ? [] : ald)}>ALD exonérante</button>
+      <button type="button" aria-pressed={sameCodes(value, other)} onClick={() => onChange(sameCodes(value, other) ? [] : other)}>Hors ALD exonérante</button>
+      <InfoHint label="Le motif d’exonération">
+        La variable EXO_MTF d’Open DAMIR, telle que publiée : le motif pour lequel la ligne de remboursement
+        est exonérée du ticket modérateur. « ALD exonérante » coche ses six motifs 41 à 46 — ALD de la liste,
+        hors liste, polypathologie, en rapport ou non avec l’affection. Ce n’est pas le diagnostic du patient.
+      </InfoHint>
+    </div>
   );
 }

@@ -34,6 +34,8 @@ export type Simulation = {
   base: number;
   /** Ce qui reste après les exclusions demandées. */
   kept_base: number;
+  /** Les dépassements des mêmes lignes : prix facturé = base + dépassement. */
+  kept_overrun: number;
   reimbursed: number;
   excluded: { c2s: number; local_regime: number; zero_charge: number | null };
   reference: { value: number; label: string; source: string } | null;
@@ -67,3 +69,39 @@ export function portfolioCost(rows: BreakdownRow[], counts: Record<string, numbe
   });
   return { total, people };
 }
+
+/** Ce que deviennent 100 € facturés : prix = base de remboursement + dépassement.
+ *  La Sécu paie le taux de la base, le ticket modérateur en est le reste, le
+ *  dépassement ne bouge pas. Arrondi à l'euro, le total fait toujours 100. */
+export function perHundred(base: number, overrun: number, rate: number) {
+  const price = base + Math.max(0, overrun);
+  const share = price > 0 ? base / price : 1;
+  const overrunPart = Math.round(100 * (1 - share));
+  const secu = Math.round(rate * share);
+  return { secu, copay: 100 - overrunPart - secu, overrun: overrunPart };
+}
+
+/** Les tranches d'âge du cube : moins de 20 ans, puis par dizaine, 80 et plus. */
+const bandOf = (age: number) => (age < 20 ? "0" : String(Math.min(80, Math.floor(age / 10) * 10)));
+
+/** Une structure de portefeuille collée depuis un tableur : une ligne par âge
+ *  ou par tranche, l'âge (ou le début de tranche) d'abord, l'effectif en
+ *  dernier. Les âges fins s'additionnent dans leur tranche ; les lignes sans
+ *  nombre (en-têtes) sont ignorées. */
+export function parsePortfolio(text: string): Record<string, number> {
+  const counts: Record<string, number> = {};
+  text.split(/\r?\n/).forEach((line) => {
+    const separator = /[\t;]/.test(line) ? /[\t;]/ : /,/;
+    const cells = line.split(separator).map((cell) => cell.trim()).filter(Boolean);
+    if (cells.length < 2) return;
+    const age = cells[0].match(/\d+/);
+    const count = Number(cells[cells.length - 1].replace(/[\s  ]/g, "").replace(",", "."));
+    if (!age || !Number.isFinite(count) || count <= 0) return;
+    const band = bandOf(Number(age[0]));
+    counts[band] = (counts[band] ?? 0) + Math.round(count);
+  });
+  return counts;
+}
+
+/** Un scénario gardé pour la comparaison côte à côte. */
+export type Scenario = { scope: string; transfer: number; base: number; overrun: number; current: number; target: number };

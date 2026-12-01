@@ -11,7 +11,7 @@ que devinées.
 """
 from typing import Any
 
-from .analysis import METRICS, FilterPayload, QueryRepository, cube_where, delay_where
+from .analysis import METRICS, FilterPayload, QueryRepository, analysis_motives, cube_where, delay_where
 
 # Les quatre mesures qui font sens sur un exercice de paiement. Les volumes en
 # sont exclus : une quantité n'a pas d'unité commune entre prestations, et une
@@ -59,7 +59,9 @@ def time_basis(repo: QueryRepository, payload: FilterPayload) -> dict[str, Any]:
     ]
 
     if repo.has_settlement:
-        where, params = cube_where(payload, year_column="c.flx_ann", available=repo.settlement_columns)
+        universe = frozenset(analysis_motives(repo)) if payload.motives else frozenset()
+        where, params = cube_where(payload, year_column="c.flx_ann", available=repo.settlement_columns,
+                                   motive_universe=universe)
         selects = ", ".join(f"{METRICS[key].expression}::DOUBLE AS {key}" for key in MEASURES)
         rows = repo.query(
             f"""SELECT c.flx_ann AS year, {selects}

@@ -4,7 +4,7 @@
  *  année, ou une modalité de la seconde variable. Les mesures se dérivent ici
  *  avec le même code que le reste de DAMIR. Une variable seule se lit dans
  *  l'angle « Plus de variables » du Panorama (`moreVariables.ts`) ; deux
- *  variables croisées, dans Comparer (`CrossSection.tsx`).
+ *  variables croisées, dans `CrossSection.tsx` — débranché le 01/12/2026.
  */
 
 import { buildOption, type ChartSeries } from "../charts/buildOption";

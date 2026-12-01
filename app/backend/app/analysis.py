@@ -283,6 +283,27 @@ class ExtractionRequest(FilterPayload):
     limit: int = Field(default=500, ge=1, le=1000)
 
 
+#: Les six motifs d'exonération au titre d'une ALD (EXO_MTF 41 à 46). La
+#: colonne `ald` des cubes n'est rien d'autre que ce regroupement.
+ALD_MOTIVES = frozenset(range(41, 47))
+
+
+def motives_as_ald(motives: list[int], universe: frozenset[int]) -> int | None:
+    """Un filtre sur le motif qui équivaut exactement à la colonne `ald`.
+
+    Le cube des règlements n'a pas le motif détaillé, seulement le
+    regroupement. « Les motifs 41 à 46 » s'y traduit par `ald = 1`, « tous les
+    motifs sauf 41 à 46 » par `ald = 0` ; toute autre sélection n'a pas
+    d'équivalent et reste refusée.
+    """
+    chosen = set(motives)
+    if chosen == ALD_MOTIVES:
+        return 1
+    if universe and chosen.isdisjoint(ALD_MOTIVES) and chosen >= (universe - ALD_MOTIVES):
+        return 0
+    return None
+
+
 def _in_filter(clauses: list[str], params: list[Any], column: str, values: list[Any]) -> None:
     if values:
         clauses.append(f"{column} IN ({','.join('?' for _ in values)})")
@@ -291,7 +312,8 @@ def _in_filter(clauses: list[str], params: list[Any], column: str, values: list[
 
 def cube_where(payload: FilterPayload, *, ignore_sex: bool = False,
                available: frozenset[str] | None = None,
-               exclude_base_less: bool = False, year_column: str = "c.soi_ann") -> tuple[str, list[Any]]:
+               exclude_base_less: bool = False, year_column: str = "c.soi_ann",
+               motive_universe: frozenset[int] = frozenset()) -> tuple[str, list[Any]]:
     """Le filtre commun aux deux cubes.
 
     `year_column` est le seul point de divergence entre la lecture en année de
@@ -303,6 +325,8 @@ def cube_where(payload: FilterPayload, *, ignore_sex: bool = False,
     le 25/11/2026 n'ont ni motif détaillé, ni C2S, ni — pour les règlements —
     secteur et type d'établissement : filtrer dessus est alors **refusé**, jamais
     ignoré. Une courbe « public » qui contiendrait le privé serait un chiffre faux.
+    Seule exception, exacte : un motif qui équivaut au regroupement ALD
+    (`motives_as_ald`, `motive_universe` = les motifs du cube principal).
     """
     if payload.start_year > payload.end_year:
         raise ValueError("La période sélectionnée est invalide.")
@@ -330,6 +354,11 @@ def cube_where(payload: FilterPayload, *, ignore_sex: bool = False,
         (payload.c2s, "c2s", "La complémentaire santé solidaire"),
     ):
         if values and available is not None and column not in available:
+            ald = motives_as_ald(values, motive_universe) if column == "exo" and "ald" in available else None
+            if ald is not None:
+                clauses.append("c.ald = ?")
+                params.append(ald)
+                continue
             raise ValueError(f"{label} n’existe pas dans le cube installé sur ce poste pour cette lecture.")
         _in_filter(clauses, params, f"c.{column}", values)
     if payload.ald is not None:
@@ -396,6 +425,15 @@ def _dimension_expression(key: str, *, service_label: bool = False) -> tuple[str
             if service_label else "c.prs_nat"
         )
     return label, expression
+
+
+@lru_cache(maxsize=2)
+def analysis_motives(repo: QueryRepository) -> tuple[int, ...]:
+    """Les motifs d'exonération présents dans le cube principal."""
+    if "exo" not in repo.cube_columns:
+        return ()
+    return tuple(int(row["code"]) for row in repo.query(
+        "SELECT DISTINCT exo AS code FROM cube WHERE exo IS NOT NULL ORDER BY 1"))
 
 
 def analysis_metadata(repo: QueryRepository, regions: dict[int, str]) -> dict[str, Any]:

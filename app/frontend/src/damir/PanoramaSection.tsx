@@ -39,7 +39,7 @@ import { downloadText } from "../api";
 import { periodValue, yearValues, type PanoramaResponse } from "../panorama/model";
 import type { ExploreMeasure } from "../explore/model";
 import type { AdvancedFilters, Metadata } from "../types";
-import { csvFromRows, formatValue, writeFilters } from "../utils";
+import { csvFromRows, formatValue, motivesShortcutLabel, writeFilters } from "../utils";
 
 /** Le périmètre et la mesure appartiennent à l'écran DAMIR, pas à la section :
  *  passer d'une section à l'autre est un changement de question, pas de sujet. */
@@ -86,7 +86,7 @@ function formsFromParams(params: URLSearchParams): Partial<Record<SlideKey, Form
  *  chose qui empêche une courbe de circuler sans qu'on sache sur quelle
  *  population elle porte.
  */
-function scopeSummary(metadata: Metadata, filters: AdvancedFilters,
+export function scopeSummary(metadata: Metadata, filters: AdvancedFilters,
                       subjectLabel: string): string {
   const named = (codes: number[], options: Array<{ code: number; label: string }>,
                  whole: string, plural: (count: number) => string): string => {
@@ -112,7 +112,7 @@ function scopeSummary(metadata: Metadata, filters: AdvancedFilters,
           (count) => `${count} modalités de sexe`),
     filters.sub_post ?? filters.post ?? filters.grand_post ?? null,
     filters.ald === null ? null : filters.ald ? "ALD uniquement" : "hors ALD",
-    filters.motives.length ? named(filters.motives, metadata.motives, "", (count) => `${count} motifs d’exonération`) : null,
+    filters.motives.length ? motivesShortcutLabel(metadata, filters.motives) ?? named(filters.motives, metadata.motives, "", (count) => `${count} motifs d’exonération`) : null,
     filters.c2s.length ? named(filters.c2s, metadata.c2s, "", (count) => `${count} modalités de C2S`) : null,
   ].filter((part): part is string => Boolean(part)).join(" · ");
 }

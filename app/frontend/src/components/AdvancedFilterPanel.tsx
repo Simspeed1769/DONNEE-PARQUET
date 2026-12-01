@@ -4,6 +4,7 @@ import { m } from "./motion";
 import { getHierarchy } from "../api";
 import type { AdvancedFilters, HierarchyOptions, Metadata } from "../types";
 import { yearStatusLabel } from "../utils";
+import { MotiveShortcuts } from "./ScopeBar";
 import { ChoiceSelect } from "./ChoiceSelect";
 import { MultiSelect } from "./MultiSelect";
 
@@ -128,10 +129,17 @@ export function AdvancedFilterPanel({
       case "facilities":
         return <MultiSelect key={field} label="Type d’établissement" options={metadata.facilities.map((item) => ({ value: item.code, label: item.label }))} value={value.facilities} onChange={(facilities) => patch({ facilities })} disabled={disabled.has("facilities")} />;
       case "motives":
-        return metadata.motives.length ? <MultiSelect key={field} label="Motif d’exonération" options={metadata.motives.map((item) => ({ value: item.code, label: item.label }))} value={value.motives} onChange={(motives) => patch({ motives })} disabled={disabled.has("motives")} /> : null;
+        return metadata.motives.length ? (
+          <div key={field}>
+            <MultiSelect label="Motif d’exonération du ticket modérateur" options={metadata.motives.map((item) => ({ value: item.code, label: item.label }))} value={value.motives} onChange={(motives) => patch({ motives, ald: null })} disabled={disabled.has("motives")} />
+            {disabled.has("motives") ? null : <MotiveShortcuts metadata={metadata} value={value.motives} onChange={(motives) => patch({ motives, ald: null })} />}
+          </div>
+        ) : null;
       case "c2s":
         return metadata.c2s.length ? <MultiSelect key={field} label="Complémentaire santé solidaire" options={metadata.c2s.map((item) => ({ value: item.code, label: item.label }))} value={value.c2s} onChange={(c2s) => patch({ c2s })} disabled={disabled.has("c2s")} /> : null;
       case "ald":
+        // Le regroupement ALD ne s'offre que sur un cube sans motif détaillé.
+        if (metadata.motives.length) return null;
         return <ChoiceSelect key={field} label="ALD exonérante" disabled={disabled.has("ald")} value={value.ald === null ? "" : String(value.ald)} onChange={(next) => patch({ ald: next === "" ? null : Number(next) })} options={[{ value: "", label: "ALD ou non" }, { value: "1", label: "ALD" }, { value: "0", label: "Hors ALD" }]} />;
       default:
         return null;

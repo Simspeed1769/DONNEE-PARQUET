@@ -21,6 +21,8 @@ class SimulateTests(unittest.TestCase):
         self.assertEqual(result["current_rate"], 60)
         self.assertAlmostEqual(result["base"] / 1e6, 5231.8, delta=0.5)
         self.assertAlmostEqual(result["base"] * 0.10 / 1e6, 523.2, delta=0.1)
+        # Prix facturé = base + dépassement : 47 % du prix dentaire est au-delà du tarif.
+        self.assertAlmostEqual(result["kept_overrun"] / 1e6, 4689.0, delta=1.0)
         contracts = simulate(repository, SimulationRequest(year=2024, contracts_only=True))
         self.assertAlmostEqual(contracts["kept_base"] * 0.10 / 1e6, 431.5, delta=0.1)
         without = simulate(repository, SimulationRequest(year=2024, exclude_zero_charge=True))
