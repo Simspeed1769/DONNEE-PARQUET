@@ -24,7 +24,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { runExplore, type ExploreRequest } from "../api";
 import { ScopeBar } from "../components/ScopeBar";
-import { ChoiceSelect } from "../components/ChoiceSelect";
 import { EChart, type EChartsOption } from "../charts/EChart";
 import { buildOption, pieOption, type ChartForm, type ChartSeries } from "../charts/buildOption";
 import { paletteColor, useChartTokens, type ChartTokens } from "../charts/tokens";
@@ -44,7 +43,8 @@ import { ExportPngButton } from "../components/ExportPngButton";
 import { PaletteChoice } from "../components/PaletteChoice";
 import { PRIMARY_VIEWS, ViewSwitch } from "../components/ViewSwitch";
 import { SOURCE_LINE } from "../panorama/exportSlide";
-import type { SectionProps } from "./PanoramaSection";
+import { scopeSummary, type SectionProps } from "./PanoramaSection";
+import { CompareQuestion, comparisonTitle } from "./CompareQuestion";
 
 import {
   BREAKDOWNS,
@@ -54,7 +54,6 @@ import {
   VIEWS,
   breakdownFromParams,
   breakdownIsSpent,
-  comparedLabel,
   namesFromParams,
   naturalBreakdown,
   scopesFromParams,
@@ -520,54 +519,22 @@ export function CompareSection({
 
   return (
     <>
-      <ScopeBar
-        metadata={metadata}
-        value={filters}
-        onChange={setFilters}
-        loading={loading}
-        className="scope-bar-compare"
-        hidden={activeBreakdown.field === "service" ? ["service_codes"] : []}
-      >
-        {/* L'axe de comparaison vit ici et non sur la bande du graphique :
-            choisir de comparer des postes plutôt que des régions est un choix
-            de **sujet**, au même titre qu'un filtre — pas un choix de
-            représentation. La bande du graphique ne garde que ce qui relève de
-            la lecture : les vues, la palette. */}
-        <div className="scope-bar-field scope-bar-breakdown">
-          <span>Comparer selon</span>
-          <ChoiceSelect
-            label="Comparer selon"
-            options={BREAKDOWNS
-              .filter((item) => item.field === null || metadata.dimensions.some((dimension) => dimension.key === item.field))
-              .map((item) => ({ value: item.key, label: item.label }))}
-            value={breakdown}
-            onChange={(next) => setBreakdown(next as BreakdownKey)}
-          />
-        </div>
+      <CompareQuestion
+        value={breakdown}
+        offered={BREAKDOWNS
+          .filter((item) => item.field === null || metadata.dimensions.some((dimension) => dimension.key === item.field))
+          .filter((item) => !breakdownIsSpent(item.key, filters))
+          .map((item) => item.key)}
+        onChange={setBreakdown}
+        measureKey={measureKey}
+        measureFamilies={measureFamilies}
+        onMeasureChange={setMeasureKey}
+      />
 
-        <label className="scope-bar-measure">
-          <span>Mesure</span>
-          <select value={measureKey} onChange={(event) => setMeasureKey(event.target.value)}>
-            {measureFamilies.map(([family, items]) => (
-              <optgroup key={family} label={family}>
-                {items.map((item) => (
-                  <option key={item.key} value={item.key} disabled={Boolean(item.unavailable_reason)}>
-                    {item.label}{item.unavailable_reason ? " · indisponible" : ""}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
-      </ScopeBar>
-
-      {error ? <div className="analysis-error"><strong>Le calcul n’a pas abouti</strong><span>{error}</span></div> : null}
-
-        {/* Ce que je compare, **juste sous les filtres** : l'enchaînement se
-          lit alors dans l'ordre où il se pense — je restreins le périmètre,
-          je vois aussitôt quelles séries en découlent, puis je choisis la
-          forme et je lis le graphique. Le rail reste compact, un résumé sur
-          une ligne ; son édition s'ouvre en dessous et pousse le reste. */}
+      {/* Les séries, **juste sous la question** : je choisis ce que je
+          compare, je vois aussitôt quelles séries en découlent, puis je règle
+          le périmètre. Le rail reste compact, un résumé sur une ligne ; son
+          édition s'ouvre en dessous et pousse le reste. */}
       <CompareRail
         chips={chartSeries.map((item) => ({
           key: item.key,
@@ -614,6 +581,20 @@ export function CompareSection({
         )}
       />
 
+      <div className="compare-scope-head">
+        <span className="compare-question-number" aria-hidden="true">2</span>
+        <h2>Sur quel périmètre ?</h2>
+      </div>
+      <ScopeBar
+        metadata={metadata}
+        value={filters}
+        onChange={setFilters}
+        loading={loading}
+        className="scope-bar-compare"
+        hidden={activeBreakdown.field === "service" ? ["service_codes"] : []}
+      />
+
+      {error ? <div className="analysis-error"><strong>Le calcul n’a pas abouti</strong><span>{error}</span></div> : null}
 
       {measure ? (
         <SeriesDrawer
@@ -664,7 +645,11 @@ export function CompareSection({
             trois lignes pour un seul fait. */}
         <header className="damir-stage-head">
           <div className="damir-stage-title">
-            <h2>{measure ? `${measure.label} · ${comparedLabel(breakdown, chartSeries.length)}` : "Chargement…"}</h2>
+            <h2>{measure ? comparisonTitle(measure.label, breakdown, periodLabel) : "Chargement…"}</h2>
+            <p className="compare-scope-line">
+              {[`${chartSeries.length} série${chartSeries.length > 1 ? "s" : ""}`,
+                ...scopeSummary(metadata, filters, "").split(" · ").slice(1)].join(" · ")}
+            </p>
           </div>
         </header>
 

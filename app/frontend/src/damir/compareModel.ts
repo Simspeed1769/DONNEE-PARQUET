@@ -146,26 +146,3 @@ export function scopesFromParams(params: URLSearchParams): Record<string, Series
     return {};
   }
 }
-
-/** Ce qu'on compare, nommé comme sur les autres écrans :
- *  « Montant remboursé · 5 grands postes comparés ». */
-const COMPARED: Record<BreakdownKey, [string, string, "m" | "f"]> = {
-  grand_post: ["grand poste", "grands postes", "m"],
-  post: ["poste", "postes", "m"],
-  sub_post: ["sous-poste", "sous-postes", "m"],
-  service: ["prestation", "prestations", "f"],
-  region: ["région", "régions", "f"],
-  age: ["tranche d’âge", "tranches d’âge", "f"],
-  sex: ["série", "séries", "f"],
-  sector: ["secteur", "secteurs", "m"],
-  facility: ["type d’établissement", "types d’établissement", "m"],
-  motive: ["motif d’exonération", "motifs d’exonération", "m"],
-  c2s: ["série", "séries", "f"],
-  year: ["série", "séries", "f"],
-};
-
-export function comparedLabel(key: BreakdownKey, count: number): string {
-  const [one, many, gender] = COMPARED[key];
-  const verb = `comparé${gender === "f" ? "e" : ""}${count > 1 ? "s" : ""}`;
-  return `${count} ${count > 1 ? many : one} ${verb}`;
-}

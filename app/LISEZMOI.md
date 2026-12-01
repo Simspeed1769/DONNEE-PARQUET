@@ -1015,11 +1015,12 @@ l'ancien onglet Variables (retiré le 26/11/2026) ou vers le croisement de
 Comparer (retiré le 01/12/2026) rouvre l'angle « Plus de variables » du Panorama
 sur la variable en ligne (`redirectVariables`).
 
-**Comparer a le gabarit des autres écrans** (Pathologies, Mortalité…) : la
-carte de filtres, la ligne « Ce que je compare », puis le graphique titré
-« Montant remboursé · 5 grands postes comparés » (`comparedLabel`). Un essai de
-bloc « Que comparez-vous ? » en tête, le 01/12/2026, a été retiré le jour même
-à la demande de l'utilisateur, pour garder un seul format.
+**Comparer se lit dans l'ordre de la question** (01/12/2026) : ① « Que
+comparez-vous ? » — des boutons rangés par famille (des soins, des personnes,
+le cadre du soin, librement) et la mesure à côté (`damir/CompareQuestion.tsx`) ;
+les séries comparées juste dessous ; ② « Sur quel périmètre ? » — la barre de
+filtres ; puis le graphique, titré en phrase (« Montant remboursé selon le grand
+poste, 2015–2024 ») avec le périmètre en sous-titre.
 
 **Le motif d'exonération remplace le filtre « ALD exonérante »** (01/12/2026).
 La colonne `ald` des cubes n'est que le regroupement EXO_MTF 41 à 46 : le filtre
