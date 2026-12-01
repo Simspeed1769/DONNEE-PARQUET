@@ -1022,6 +1022,16 @@ les séries comparées juste dessous ; ② « Sur quel périmètre ? » — la b
 filtres ; puis le graphique, titré en phrase (« Montant remboursé selon le grand
 poste, 2015–2024 ») avec le périmètre en sous-titre.
 
+**Le même format sur tous les écrans Comparer** : Pathologies, CSP, Mortalité et
+Arrêts de travail ont repris ce bloc ① (coquille partagée :
+`components/CompareQuestion.tsx` — `CompareQuestionPanel`, `CompareChoice`,
+`ChoiceButtons`, `StepHead`). Sujet unique (« Des pathologies », « Des causes
+de décès »…) dit en une phrase, ou axes en boutons (Arrêts : durée, âge,
+région, département, secteur, risque) ; la mesure monte de la bande du
+graphique vers « Mesuré en ». La carte de filtres de la page passe dans la
+section (`scopeCard`) pour s'afficher sous ②, après ce qu'on compare ; au
+Panorama, elle reste en tête.
+
 **Le motif d'exonération remplace le filtre « ALD exonérante »** (01/12/2026).
 La colonne `ald` des cubes n'est que le regroupement EXO_MTF 41 à 46 : le filtre
 montre désormais la variable d'Open DAMIR telle quelle, ses 23 modalités, avec

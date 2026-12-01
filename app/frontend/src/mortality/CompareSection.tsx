@@ -12,7 +12,8 @@
  *  détails compterait deux fois les mêmes décès.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { CompareChoice, CompareQuestionPanel, StepHead } from "../components/CompareQuestion";
 import { getMortalityOverview } from "../api";
 import { ChartShell } from "../components/ChartShell";
 import { paletteColor, useChartTokens } from "../charts/tokens";
@@ -32,6 +33,8 @@ type Compared = { label: string; isOther?: boolean; overview: MortalityOverview 
 type Props = MortalitySectionProps & {
   /** La cause du panorama : elle ouvre la comparaison. */
   cause: string;
+  /** La carte des filtres de la page, posée sous « Sur quel périmètre ? ». */
+  scopeCard: ReactNode;
 };
 
 const SERIES_COUNTS = [2, 5, 8] as const;
@@ -54,7 +57,7 @@ function entriesFromParams(params: URLSearchParams): SeriesEntry[] {
 }
 
 export function CompareSection({
-  metadata, year, population, measure, setMeasure, onOpenExtraction, routeVersion, cause,
+  metadata, year, population, measure, setMeasure, onOpenExtraction, routeVersion, cause, scopeCard,
 }: Props) {
   const params = useMemo(() => new URLSearchParams(window.location.search), [routeVersion]);
   const tokens = useChartTokens();
@@ -210,6 +213,19 @@ export function CompareSection({
   }));
 
   return <>
+    <CompareQuestionPanel measure={
+    <div className="pathology-toggle" aria-label="Mesure">
+      <button type="button" className={measure === "deaths" ? "active" : ""}
+        onClick={() => setMeasure("deaths")}>Nombre</button>
+      <button type="button" className={measure === "share" ? "active" : ""}
+        onClick={() => setMeasure("share")}>Part</button>
+    </div>
+    }>
+      <CompareChoice label="On compare">
+        <span className="compare-question-subject"><strong>Des causes de décès</strong>, à choisir juste en dessous.</span>
+      </CompareChoice>
+    </CompareQuestionPanel>
+
     <SeriesRail
       catalogue={catalogue}
       entries={entries}
@@ -237,6 +253,9 @@ export function CompareSection({
       }}
     />
 
+    <StepHead number={2} title="Sur quel périmètre ?" />
+    {scopeCard}
+
     {error ? <div className="analysis-error"><strong>La comparaison n’a pas pu être calculée</strong><span>{error}</span></div> : null}
 
     <ChartShell
@@ -244,14 +263,6 @@ export function CompareSection({
       forms={current.forms}
       form={current.form}
       onForm={setView}
-      headerActions={
-        <div className="pathology-toggle" aria-label="Mesure">
-          <button type="button" className={measure === "deaths" ? "active" : ""}
-            onClick={() => setMeasure("deaths")}>Nombre</button>
-          <button type="button" className={measure === "share" ? "active" : ""}
-            onClick={() => setMeasure("share")}>Part</button>
-        </div>
-      }
       height={current.height}
       option={current.option}
       exportOption={(palette) => buildMortalityCompare({ ...compareInput, tokens: palette }).option

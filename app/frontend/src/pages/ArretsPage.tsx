@@ -168,6 +168,37 @@ export function ArretsPage({ routeVersion, onOpenMethodology, onOpenExtraction, 
     { value: "part" as ArretsChoice, label: "Part du montant versé" },
   ];
 
+  const measureControl = <ChoiceSelect label="Mesure" value={measure} onChange={setMeasure} options={measures} />;
+  /** Les filtres de la page : au-dessus du Panorama ; dans Comparer, sous
+   *  « Sur quel périmètre ? », après ce qu'on compare. */
+  const scopeCard = (
+    <section className="panel mortality-context">
+      <div className={`scope-bar-row arrets-filter-row ${populations.length > 1 && activeSection === "panorama" ? "" : "arrets-filter-row-short"}`}>
+        <div className="scope-bar-field"><span>Risque</span>
+          <ChoiceSelect label="Risque" value={risk} onChange={setRisk}
+            options={metadata.risks.map((item) => ({ value: item.key, label: item.label }))} />
+        </div>
+        {/* Dans Comparer, la population se règle série par série. */}
+        {populations.length > 1 && activeSection === "panorama" ? (
+          <div className="scope-bar-field"><span>Population</span>
+            <ChoiceSelect label="Population" value={activePopulation} onChange={setPopulation}
+              options={metadata.populations.filter((item) => populations.includes(item.code))
+                .map((item) => ({ value: item.code, label: item.label }))} />
+          </div>
+        ) : null}
+        {/* Dans Comparer, la mesure monte dans « Que comparez-vous ? ». */}
+        {activeSection === "panorama" ? (
+          <div className="scope-bar-field"><span>Mesure</span>{measureControl}</div>
+        ) : null}
+        <div className="scope-bar-field"><span>Année</span>
+          <ChoiceSelect label="Année" value={year} onChange={setYear}
+            options={[...metadata.years].reverse().map((item) => ({ value: item, label: String(item) }))} />
+        </div>
+      </div>
+      <div className="pathology-loading-track"><span className={loading ? "active" : ""} /></div>
+    </section>
+  );
+
   return (
     <div className="content-wrap mortality-page">
       <PageHero
@@ -200,36 +231,14 @@ export function ArretsPage({ routeVersion, onOpenMethodology, onOpenExtraction, 
       ) : null}
 
       {activeSection !== "motifs" ? <>
-      <section className="panel mortality-context">
-        <div className={`scope-bar-row arrets-filter-row ${populations.length > 1 && activeSection === "panorama" ? "" : "arrets-filter-row-short"}`}>
-          <div className="scope-bar-field"><span>Risque</span>
-            <ChoiceSelect label="Risque" value={risk} onChange={setRisk}
-              options={metadata.risks.map((item) => ({ value: item.key, label: item.label }))} />
-          </div>
-          {/* Dans Comparer, la population se règle série par série. */}
-          {populations.length > 1 && activeSection === "panorama" ? (
-            <div className="scope-bar-field"><span>Population</span>
-              <ChoiceSelect label="Population" value={activePopulation} onChange={setPopulation}
-                options={metadata.populations.filter((item) => populations.includes(item.code))
-                  .map((item) => ({ value: item.code, label: item.label }))} />
-            </div>
-          ) : null}
-          <div className="scope-bar-field"><span>Mesure</span>
-            <ChoiceSelect label="Mesure" value={measure} onChange={setMeasure} options={measures} />
-          </div>
-          <div className="scope-bar-field"><span>Année</span>
-            <ChoiceSelect label="Année" value={year} onChange={setYear}
-              options={[...metadata.years].reverse().map((item) => ({ value: item, label: String(item) }))} />
-          </div>
-        </div>
-        <div className="pathology-loading-track"><span className={loading ? "active" : ""} /></div>
-      </section>
+      {activeSection === "panorama" ? scopeCard : null}
 
       {error ? <div className="analysis-error"><strong>Les arrêts de travail n’ont pas pu être lus</strong><span>{error}</span></div> : null}
 
       {activeSection === "compare" ? (
         <CompareSection metadata={metadata} risk={risk} measure={measure} year={year}
-          routeVersion={routeVersion} onOpenExtraction={onOpenExtraction} />
+          routeVersion={routeVersion} onOpenExtraction={onOpenExtraction}
+          scopeCard={scopeCard} measureControl={measureControl} />
       ) : null}
 
       {activeSection === "panorama" && current && input ? (

@@ -1,4 +1,4 @@
-/* « Que comparez-vous ? » : le sujet en tête de Comparer, en boutons rangés
+/* « Que comparez-vous ? » : le sujet en tête de chaque écran Comparer, en boutons rangés
    par famille, la mesure à côté ; puis le titre du périmètre. Couleurs :
    theme.css. */
 
@@ -55,3 +55,10 @@
   .compare-question { grid-template-columns: 1fr; }
   .compare-question-family { grid-template-columns: 1fr; gap: 4px; }
 }
+
+/* Les écrans à un seul sujet (pathologies, causes, CSP) : une phrase, pas un bouton. */
+.compare-question-subject { color: var(--ink-secondary); font-size: .8rem; }
+.compare-question-subject strong { color: var(--ink); }
+.compare-question-measure .choice-select { width: 100%; }
+.compare-question-measure .choice-select summary > span:first-child { display: none; }
+.compare-question-measure .pathology-toggle { display: inline-flex; }

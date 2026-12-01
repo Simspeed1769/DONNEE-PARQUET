@@ -105,6 +105,35 @@ export function PathologyPage({ routeVersion, onOpenExtraction, onOpenMethodolog
     );
   }
 
+  /** Les filtres de la page : au-dessus du Panorama ; dans Comparer, sous
+   *  « Sur quel périmètre ? », après ce qu'on compare. */
+  const scopeCard = (
+    <section className="panel pathology-context">
+      <div className="pathology-population-row">
+        <label><span>Millésime</span>
+          <select value={year} onChange={(event) => setYear(Number(event.target.value))}>
+            {metadata.years.map((item) => <option key={item}>{item}</option>)}
+          </select>
+        </label>
+        <label><span>Région</span>
+          <select value={region} onChange={(event) => setRegion(event.target.value)}>
+            {metadata.regions.map((item) => <option value={item.code} key={item.code}>{item.label}</option>)}
+          </select>
+        </label>
+        <label><span>Âge</span>
+          <select value={age} onChange={(event) => setAge(event.target.value)}>
+            {metadata.ages.map((item) => <option value={item.code} key={item.code}>{item.label}</option>)}
+          </select>
+        </label>
+        <label><span>Sexe</span>
+          <select value={sex} onChange={(event) => setSex(event.target.value)}>
+            {metadata.sexes.map((item) => <option value={item.code} key={item.code}>{item.label}</option>)}
+          </select>
+        </label>
+      </div>
+    </section>
+  );
+
   return (
     <div className="content-wrap pathology-page">
       <PageHero
@@ -135,33 +164,10 @@ export function PathologyPage({ routeVersion, onOpenExtraction, onOpenMethodolog
 
       {/* Le périmètre de population est commun aux deux sections : il vit dans
           la coquille, et changer de section ne le remet pas en cause. */}
-      <section className="panel pathology-context">
-        <div className="pathology-population-row">
-          <label><span>Millésime</span>
-            <select value={year} onChange={(event) => setYear(Number(event.target.value))}>
-              {metadata.years.map((item) => <option key={item}>{item}</option>)}
-            </select>
-          </label>
-          <label><span>Région</span>
-            <select value={region} onChange={(event) => setRegion(event.target.value)}>
-              {metadata.regions.map((item) => <option value={item.code} key={item.code}>{item.label}</option>)}
-            </select>
-          </label>
-          <label><span>Âge</span>
-            <select value={age} onChange={(event) => setAge(event.target.value)}>
-              {metadata.ages.map((item) => <option value={item.code} key={item.code}>{item.label}</option>)}
-            </select>
-          </label>
-          <label><span>Sexe</span>
-            <select value={sex} onChange={(event) => setSex(event.target.value)}>
-              {metadata.sexes.map((item) => <option value={item.code} key={item.code}>{item.label}</option>)}
-            </select>
-          </label>
-        </div>
-      </section>
+      {section === "panorama" ? scopeCard : null}
 
       {section === "panorama" ? <PanoramaSection {...shared} top={top} setTop={setTop} /> : null}
-      {section === "compare" ? <CompareSection {...shared} top={top} /> : null}
+      {section === "compare" ? <CompareSection {...shared} top={top} scopeCard={scopeCard} /> : null}
 
       <footer className="pathology-footer"><span>{SOURCE_LINE}</span></footer>
     </div>

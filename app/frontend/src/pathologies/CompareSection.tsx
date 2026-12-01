@@ -12,7 +12,8 @@
  *  serveur.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { CompareChoice, CompareQuestionPanel, StepHead } from "../components/CompareQuestion";
 import { getPathologyOverview } from "../api";
 import { ChartShell } from "../components/ChartShell";
 import { paletteColor, useChartTokens } from "../charts/tokens";
@@ -32,6 +33,8 @@ type Props = PathologySectionProps & {
   /** La pathologie du panorama : elle ouvre la comparaison, sans quoi on
    *  comparerait des voisines sans le sujet. */
   top: string;
+  /** La carte des filtres de la page, posée sous « Sur quel périmètre ? ». */
+  scopeCard: ReactNode;
 };
 
 type Compared = { label: string; overview: PathologyOverview };
@@ -60,7 +63,7 @@ function entriesFromParams(params: URLSearchParams): SeriesEntry[] {
 }
 
 export function CompareSection({
-  metadata, year, region, age, sex, measure, setMeasure, onOpenExtraction, routeVersion, top,
+  metadata, year, region, age, sex, measure, setMeasure, onOpenExtraction, routeVersion, top, scopeCard,
 }: Props) {
   const params = useMemo(() => new URLSearchParams(window.location.search), [routeVersion]);
   const tokens = useChartTokens();
@@ -171,6 +174,19 @@ export function CompareSection({
     {/* Ce que je compare, juste sous les filtres : on lit dans l'ordre où on
         pense — je fixe le périmètre, je vois ce que je mets en regard, puis je
         choisis la forme. */}
+    <CompareQuestionPanel measure={
+    <div className="pathology-toggle" aria-label="Mesure">
+      <button type="button" className={measure === "prevalence" ? "active" : ""}
+        onClick={() => setMeasure("prevalence")}>Prévalence</button>
+      <button type="button" className={measure === "patients" ? "active" : ""}
+        onClick={() => setMeasure("patients")}>Patients</button>
+    </div>
+    }>
+      <CompareChoice label="On compare">
+        <span className="compare-question-subject"><strong>Des pathologies</strong>, à choisir juste en dessous.</span>
+      </CompareChoice>
+    </CompareQuestionPanel>
+
     <SeriesRail
       catalogue={catalogue}
       entries={entries}
@@ -192,6 +208,9 @@ export function CompareSection({
       }}
     />
 
+    <StepHead number={2} title="Sur quel périmètre ?" />
+    {scopeCard}
+
     {error ? <div className="analysis-error"><strong>La comparaison n’a pas pu être calculée</strong><span>{error}</span></div> : null}
 
     <ChartShell
@@ -199,14 +218,6 @@ export function CompareSection({
       forms={current.forms}
       form={current.form}
       onForm={setView}
-      headerActions={
-        <div className="pathology-toggle" aria-label="Mesure">
-          <button type="button" className={measure === "prevalence" ? "active" : ""}
-            onClick={() => setMeasure("prevalence")}>Prévalence</button>
-          <button type="button" className={measure === "patients" ? "active" : ""}
-            onClick={() => setMeasure("patients")}>Patients</button>
-        </div>
-      }
       height={current.height}
       option={current.option}
       exportOption={(palette) => buildPathologyCompare({ ...compareInput, tokens: palette }).option

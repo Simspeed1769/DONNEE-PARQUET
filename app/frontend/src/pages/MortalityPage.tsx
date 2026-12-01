@@ -117,6 +117,40 @@ export function MortalityPage({ routeVersion, onOpenExtraction, onOpenMethodolog
   };
   const sourceLine = `Source · ${metadata.source} · ${metadata.scope}`;
 
+  /** Les filtres de la page : au-dessus du Panorama ; dans Comparer, sous
+   *  « Sur quel périmètre ? », après ce qu'on compare. */
+  const scopeCard = (
+    <section className="panel mortality-context">
+      {/* Une seule rangée, trois contrôles de même hauteur, libellés sur la
+          même ligne de base : la cause prenait deux lignes — une recherche
+          au-dessus d'une liste — et décalait les deux autres. */}
+      <div className="scope-bar-row mortality-filter-row">
+        {section === "panorama" ? (
+          <div className="scope-bar-field"><span>Cause de décès</span>
+            <SearchableCauseSelect options={metadata.causes} value={cause} onChange={setCause} />
+          </div>
+        ) : null}
+        <div className="scope-bar-field"><span>Population</span>
+          <ChoiceSelect
+            label="Population"
+            value={population}
+            onChange={setPopulation}
+            options={metadata.populations.map((item) => ({ value: item.code, label: item.label }))}
+          />
+        </div>
+        <div className="scope-bar-field"><span>Millésime</span>
+          <ChoiceSelect
+            label="Millésime"
+            value={year}
+            onChange={setYear}
+            options={metadata.years.map((item) => ({ value: item, label: String(item) }))}
+          />
+        </div>
+      </div>
+      <div className="pathology-loading-track"><span className={loading ? "active" : ""} /></div>
+    </section>
+  );
+
   return (
     <div className="content-wrap mortality-page">
       <PageHero
@@ -146,35 +180,7 @@ export function MortalityPage({ routeVersion, onOpenExtraction, onOpenMethodolog
 
       {/* Le périmètre est commun aux deux sections. La cause n'y figure que
           pour le panorama : la comparaison a sa propre liste. */}
-      <section className="panel mortality-context">
-        {/* Une seule rangée, trois contrôles de même hauteur, libellés sur la
-            même ligne de base : la cause prenait deux lignes — une recherche
-            au-dessus d'une liste — et décalait les deux autres. */}
-        <div className="scope-bar-row mortality-filter-row">
-          {section === "panorama" ? (
-            <div className="scope-bar-field"><span>Cause de décès</span>
-              <SearchableCauseSelect options={metadata.causes} value={cause} onChange={setCause} />
-            </div>
-          ) : null}
-          <div className="scope-bar-field"><span>Population</span>
-            <ChoiceSelect
-              label="Population"
-              value={population}
-              onChange={setPopulation}
-              options={metadata.populations.map((item) => ({ value: item.code, label: item.label }))}
-            />
-          </div>
-          <div className="scope-bar-field"><span>Millésime</span>
-            <ChoiceSelect
-              label="Millésime"
-              value={year}
-              onChange={setYear}
-              options={metadata.years.map((item) => ({ value: item, label: String(item) }))}
-            />
-          </div>
-        </div>
-        <div className="pathology-loading-track"><span className={loading ? "active" : ""} /></div>
-      </section>
+      {section === "panorama" ? scopeCard : null}
 
       {error ? <div className="analysis-error"><strong>La fiche Mortalité n’a pas pu être calculée</strong><span>{error}</span></div> : null}
 
@@ -182,7 +188,7 @@ export function MortalityPage({ routeVersion, onOpenExtraction, onOpenMethodolog
         <PanoramaSection {...shared} overview={overview} loading={loading} />
       ) : null}
       {section === "compare" ? (
-        <CompareSection {...shared} cause={cause} />
+        <CompareSection {...shared} cause={cause} scopeCard={scopeCard} />
       ) : null}
 
       <div className="mortality-quality-note">

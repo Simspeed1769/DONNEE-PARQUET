@@ -25,13 +25,6 @@
   .arrets-motifs-row { grid-template-columns: 1fr 1fr; }
 }
 
-/* Comparer : le choix de l'axe, au-dessus du rail. */
-.arrets-axis { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; }
-.arrets-axis > span { color: var(--muted); font-size: .53rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
-.arrets-axis .choice-select { min-width: 230px; border-color: var(--line-strong); border-radius: var(--radius); }
-.arrets-axis .choice-select summary { min-height: 39px; padding: 0 11px; }
-.arrets-axis .choice-select summary > span:first-child { display: none; }
-.arrets-axis .choice-select summary strong { max-width: none; color: var(--ink-soft); font-size: .63rem; font-weight: 500; }
 
 /* Les renvois croisés entre DAMIR et les arrêts de travail. */
 .arrets-crosslink { margin-bottom: 12px; }

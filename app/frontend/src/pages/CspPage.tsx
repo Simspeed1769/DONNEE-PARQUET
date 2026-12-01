@@ -104,6 +104,36 @@ export function CspPage({ routeVersion, onOpenExtraction, onOpenMethodology }: P
   };
   const coreSize = `${(metadata.core_size_bytes / 1024 / 1024).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo`;
 
+  /** Les filtres de la page : au-dessus du Panorama ; dans Comparer, sous
+   *  « Sur quel périmètre ? », après ce qu'on compare. */
+  const scopeCard = (
+    <section className="panel csp-context">
+      <div className="csp-population-filters">
+        <label><span>Millésime</span>
+          <select value={year} onChange={(event) => setYear(Number(event.target.value))}>
+            {metadata.years.map((item) => <option key={item}>{item}</option>)}
+          </select>
+        </label>
+        <label><span>Territoire</span>
+          <select value={region} onChange={(event) => setRegion(event.target.value)}>
+            {metadata.regions.map((item) => <option value={item.code} key={item.code}>{item.label}</option>)}
+          </select>
+        </label>
+        <label><span>Âge</span>
+          <select value={age} onChange={(event) => setAge(event.target.value)}>
+            {metadata.ages.map((item) => <option value={item.code} key={item.code}>{item.label}</option>)}
+          </select>
+        </label>
+        <label><span>Sexe</span>
+          <select value={sex} onChange={(event) => setSex(Number(event.target.value))}>
+            {metadata.sexes.map((item) => <option value={item.code} key={item.code}>{item.label}</option>)}
+          </select>
+        </label>
+        <span className="csp-scope-chip">{year} · actifs en emploi</span>
+      </div>
+    </section>
+  );
+
   return (
     <div className="content-wrap csp-page">
       <PageHero
@@ -134,38 +164,14 @@ export function CspPage({ routeVersion, onOpenExtraction, onOpenMethodology }: P
 
       {/* Le périmètre est commun aux deux sections : il vit dans la coquille,
           et changer de section ne le remet pas en cause. */}
-      <section className="panel csp-context">
-        <div className="csp-population-filters">
-          <label><span>Millésime</span>
-            <select value={year} onChange={(event) => setYear(Number(event.target.value))}>
-              {metadata.years.map((item) => <option key={item}>{item}</option>)}
-            </select>
-          </label>
-          <label><span>Territoire</span>
-            <select value={region} onChange={(event) => setRegion(event.target.value)}>
-              {metadata.regions.map((item) => <option value={item.code} key={item.code}>{item.label}</option>)}
-            </select>
-          </label>
-          <label><span>Âge</span>
-            <select value={age} onChange={(event) => setAge(event.target.value)}>
-              {metadata.ages.map((item) => <option value={item.code} key={item.code}>{item.label}</option>)}
-            </select>
-          </label>
-          <label><span>Sexe</span>
-            <select value={sex} onChange={(event) => setSex(Number(event.target.value))}>
-              {metadata.sexes.map((item) => <option value={item.code} key={item.code}>{item.label}</option>)}
-            </select>
-          </label>
-          <span className="csp-scope-chip">{year} · actifs en emploi</span>
-        </div>
-      </section>
+      {section === "panorama" ? scopeCard : null}
 
       {section === "panorama" ? (
         <PanoramaSection {...shared}
           level={level} setLevel={setLevel} cspCode={cspCode} setCspCode={setCspCode} />
       ) : null}
       {section === "compare" ? (
-        <CompareSection {...shared} selected={`${level}:${cspCode}`} />
+        <CompareSection {...shared} selected={`${level}:${cspCode}`} scopeCard={scopeCard} />
       ) : null}
 
       <footer className="pathology-footer csp-footer">

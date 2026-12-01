@@ -47,7 +47,9 @@
   tableur ; deux scénarios côte à côte avec leur écart.
 - **Comparer** : « Que comparez-vous ? » en tête, en boutons par famille, la
   mesure à côté ; les séries juste dessous ; « Sur quel périmètre ? » ensuite ;
-  titre du graphique en phrase.
+  titre du graphique en phrase. Étendu le jour même à Pathologies, CSP,
+  Mortalité et Arrêts de travail (coquille `components/CompareQuestion.tsx`) :
+  Simon veut ce format partout.
 - **Filtre ALD** : remplacé par la variable EXO_MTF, ses 23 modalités et deux
   raccourcis (ALD exonérante = motifs 41 à 46, ou son contraire). Anciens liens
   `ald=` convertis ; cube des règlements : traduction exacte ou refus.

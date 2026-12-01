@@ -5,10 +5,10 @@
  *  seule chose en plus : on choisit d'abord **selon quoi** comparer.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { ChoiceButtons, CompareChoice, CompareQuestionPanel, StepHead } from "../components/CompareQuestion";
 import { getArretsOverview } from "../api";
 import { ChartShell } from "../components/ChartShell";
-import { ChoiceSelect } from "../components/ChoiceSelect";
 import {
   SeriesRail, hasMixedPopulations, seriesName, type SeriesEntry, type SeriesScope,
 } from "../components/SeriesRail";
@@ -27,6 +27,10 @@ type Props = {
   year: number;
   routeVersion: number;
   onOpenExtraction: (params: URLSearchParams) => void;
+  /** La carte des filtres de la page, posée sous « Sur quel périmètre ? ». */
+  scopeCard: ReactNode;
+  /** Le choix de la mesure, posé dans le bloc « Que comparez-vous ? ». */
+  measureControl: ReactNode;
 };
 
 const SERIES_COUNTS = [2, 5, 8] as const;
@@ -47,7 +51,7 @@ function entriesFromParams(params: URLSearchParams): SeriesEntry[] {
   }));
 }
 
-export function CompareSection({ metadata, risk, measure, year, routeVersion, onOpenExtraction }: Props) {
+export function CompareSection({ metadata, risk, measure, year, routeVersion, onOpenExtraction, scopeCard, measureControl }: Props) {
   const params = useMemo(() => new URLSearchParams(window.location.search), [routeVersion]);
   const tokens = useChartTokens();
   const riskInfo = metadata.risks.find((item) => item.key === risk);
@@ -166,10 +170,11 @@ export function CompareSection({ metadata, risk, measure, year, routeVersion, on
 
   return (
     <>
-      <div className="arrets-axis">
-        <span>Comparer selon</span>
-        <ChoiceSelect label="Comparer selon" value={activeAxis} onChange={(next) => { setEntries([]); setAxis(next); }} options={axes} />
-      </div>
+      <CompareQuestionPanel measure={measureControl}>
+        <CompareChoice label="Selon">
+          <ChoiceButtons options={axes} value={activeAxis} onChange={(next) => { setEntries([]); setAxis(next); }} />
+        </CompareChoice>
+      </CompareQuestionPanel>
       <SeriesRail
         catalogue={catalogue}
         entries={entries}
@@ -188,6 +193,8 @@ export function CompareSection({ metadata, risk, measure, year, routeVersion, on
         counts={SERIES_COUNTS}
         onCountChange={(next) => { setCount(next); setEntries(openingSelection(catalogue, activeAxis, next)); }}
       />
+      <StepHead number={2} title="Sur quel périmètre ?" />
+      {scopeCard}
       {error ? <div className="analysis-error"><strong>La comparaison n’a pas pu être lue</strong><span>{error}</span></div> : null}
       <ChartShell
         kicker={activeAxis === "risque" ? undefined : riskInfo?.label}

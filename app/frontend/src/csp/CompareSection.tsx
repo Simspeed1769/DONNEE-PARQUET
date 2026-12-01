@@ -17,7 +17,8 @@
  *  mêmes personnes.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { CompareChoice, CompareQuestionPanel, StepHead } from "../components/CompareQuestion";
 import { getCspEvolution } from "../api";
 import { ChartShell } from "../components/ChartShell";
 import { paletteColor, useChartTokens } from "../charts/tokens";
@@ -38,6 +39,8 @@ type Props = CspSectionProps & {
   /** La CSP du panorama : elle ouvre la comparaison, sans quoi on comparerait
    *  des voisines sans le sujet. */
   selected: string;
+  /** La carte des filtres de la page, posée sous « Sur quel périmètre ? ». */
+  scopeCard: ReactNode;
 };
 
 const SERIES_COUNTS = [2, 5, 8] as const;
@@ -60,7 +63,7 @@ function entriesFromParams(params: URLSearchParams): SeriesEntry[] {
 }
 
 export function CompareSection({
-  metadata, year, region, age, sex, measure, setMeasure, onOpenExtraction, routeVersion, selected,
+  metadata, year, region, age, sex, measure, setMeasure, onOpenExtraction, routeVersion, selected, scopeCard,
 }: Props) {
   const params = useMemo(() => new URLSearchParams(window.location.search), [routeVersion]);
   const tokens = useChartTokens();
@@ -205,6 +208,19 @@ export function CompareSection({
   }));
 
   return <>
+    <CompareQuestionPanel measure={
+    <div className="pathology-toggle" aria-label="Mesure">
+      <button type="button" className={measure === "share" ? "active" : ""}
+        onClick={() => setMeasure("share")}>Part</button>
+      <button type="button" className={measure === "effectif" ? "active" : ""}
+        onClick={() => setMeasure("effectif")}>Effectif</button>
+    </div>
+    }>
+      <CompareChoice label="On compare">
+        <span className="compare-question-subject"><strong>Des catégories socioprofessionnelles</strong>, à choisir juste en dessous.</span>
+      </CompareChoice>
+    </CompareQuestionPanel>
+
     <SeriesRail
       catalogue={catalogue}
       entries={entries}
@@ -232,6 +248,9 @@ export function CompareSection({
       }}
     />
 
+    <StepHead number={2} title="Sur quel périmètre ?" />
+    {scopeCard}
+
     {error ? <div className="analysis-error"><strong>La comparaison n’a pas pu être calculée</strong><span>{error}</span></div> : null}
 
     <ChartShell
@@ -239,14 +258,6 @@ export function CompareSection({
       forms={current.forms}
       form={current.form}
       onForm={setView}
-      headerActions={
-        <div className="pathology-toggle" aria-label="Mesure">
-          <button type="button" className={measure === "share" ? "active" : ""}
-            onClick={() => setMeasure("share")}>Part</button>
-          <button type="button" className={measure === "effectif" ? "active" : ""}
-            onClick={() => setMeasure("effectif")}>Effectif</button>
-        </div>
-      }
       height={current.height}
       option={current.option}
       exportOption={(palette) => buildCspCompare({ ...compareInput, tokens: palette }).option
