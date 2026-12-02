@@ -26,7 +26,6 @@ function lazyPage<T extends ComponentType<any>>(
 }
 
 const pageImports = {
-  accueil: () => import("./pages/HomePage"),
   damir: () => import("./pages/DamirPage"),
   pathologies: () => import("./pages/PathologyPage"),
   csp: () => import("./pages/CspPage"),
@@ -38,9 +37,8 @@ const pageImports = {
   methodology: () => import("./pages/MethodologyPage"),
 };
 
-const PAGES: PageKey[] = ["accueil", "damir", "pathologies", "csp", "mortality", "population", "arrets", "simulate", "extraction", "methodology"];
+const PAGES: PageKey[] = ["damir", "pathologies", "csp", "mortality", "population", "arrets", "simulate", "extraction", "methodology"];
 
-const HomePage = lazyPage(() => pageImports.accueil().then((module) => ({ default: module.HomePage })));
 const DamirPage = lazyPage(() => pageImports.damir().then((module) => ({ default: module.DamirPage })));
 const PathologyPage = lazyPage(() => pageImports.pathologies().then((module) => ({ default: module.PathologyPage })));
 const CspPage = lazyPage(() => pageImports.csp().then((module) => ({ default: module.CspPage })));
@@ -74,7 +72,7 @@ class PageErrorBoundary extends Component<{ children: ReactNode }, { message: st
   }
 }
 
-type IconName = "home" | "explore" | "map" | "chart" | "grid" | "download" | "book" | "panel" | "link" | "sliders";
+type IconName = "explore" | "map" | "chart" | "grid" | "download" | "book" | "panel" | "link" | "sliders";
 type ExtractionSource = "damir" | "pathologies" | "csp" | "mortality" | "population" | "arrets" | "detail";
 
 function extractionSourceOf(value: string | null): ExtractionSource {
@@ -83,7 +81,6 @@ function extractionSourceOf(value: string | null): ExtractionSource {
 
 function Icon({ name }: { name: IconName }) {
   const paths: Record<IconName, React.ReactNode> = {
-    home: <><path d="m3 11 9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></>,
     explore: <><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8 12.5 10.5 10l2 2 3-3.5"/></>,
     map: <><path d="m9 4-6 2.5v13L9 17l6 3 6-2.5v-13L15 7z"/><path d="M9 4v13"/><path d="M15 7v13"/></>,
     grid: <><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></>,
@@ -99,9 +96,6 @@ function Icon({ name }: { name: IconName }) {
 
 function pageFromLocation(): PageKey {
   const page = new URLSearchParams(window.location.search).get("page");
-  // Une adresse nue — celle qu'ouvre DAMIR.bat — arrive sur l'accueil. Toute
-  // adresse qui nomme une page, même ancienne, garde sa destination.
-  if (page === null) return "accueil";
   // Panorama et Comparer ne font plus qu'un écran : les adresses qui les
   // désignaient y sont redirigées plutôt que cassées.
   if (page === "analysis" || page === "explore" || page === "panorama") return "damir";
@@ -189,7 +183,6 @@ function App() {
     if (page === "damir") return "Open DAMIR";
     if (page === "simulate") return "Open DAMIR · taux de remboursement";
     if (page === "methodology") return "Sources & définitions";
-    if (page === "accueil") return "Par où commencer";
     return "Open DAMIR";
   }, [page, extractionSource]);
 
@@ -210,7 +203,6 @@ function App() {
     if (page === "damir") return "DAMIR";
     if (page === "simulate") return "Simuler";
     if (page === "methodology") return "Référentiel";
-    if (page === "accueil") return "Accueil";
     return "DAMIR";
   }, [page, extractionSource]);
 
@@ -235,9 +227,6 @@ function App() {
       <aside className="sidebar" id="main-sidebar">
         <div className="brand"><div className="brand-mark"><span /></div><div><strong>DAMIR</strong><small>Studio</small></div></div>
         <nav className="main-nav" aria-label="Navigation principale">
-          <div className="nav-section">
-            {navButton("accueil", "home", "Par où commencer")}
-          </div>
           <div className="nav-section">
             <span className="nav-caption">EXPLORER</span>
             {navButton("damir", "map", "DAMIR")}
@@ -278,7 +267,6 @@ function App() {
         </header>
         {error ? <div className="content-wrap"><div className="error-banner"><strong>Impossible de démarrer DAMIR Studio</strong><span>{error}</span></div></div> : null}
         {!metadata ? <Loader /> : <PageErrorBoundary key={`${page}-${routeVersion}`}><Suspense fallback={<Loader />}>
-          {page === "accueil" ? <HomePage key={`accueil-${routeVersion}`} metadata={metadata} onOpen={navigate} /> : null}
           {page === "damir" ? <DamirPage key={`damir-${routeVersion}`} metadata={metadata} routeVersion={routeVersion} onOpenArrets={() => navigate("arrets")} onOpenExtraction={(params) => navigate("extraction", params)} onOpenMethodology={() => ouvrirReferentiel("mesures")} /> : null}
           {page === "pathologies" ? <PathologyPage key={`pathologies-${routeVersion}`} routeVersion={routeVersion} onOpenExtraction={(params) => navigate("extraction", params)} onOpenMethodology={() => ouvrirReferentiel("sources")} /> : null}
           {page === "csp" ? <CspPage key={`csp-${routeVersion}`} routeVersion={routeVersion} onOpenExtraction={(params) => navigate("extraction", params)} onOpenMethodology={() => ouvrirReferentiel("sources")} /> : null}

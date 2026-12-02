@@ -1,4 +1,4 @@
-export type PageKey = "accueil" | "damir" | "pathologies" | "csp" | "mortality" | "population" | "arrets" | "simulate" | "extraction" | "methodology";
+export type PageKey = "damir" | "pathologies" | "csp" | "mortality" | "population" | "arrets" | "simulate" | "extraction" | "methodology";
 export type MetricKind = "money" | "quantity" | "percent" | "index" | "raw";
 
 export type Region = { code: number; label: string };

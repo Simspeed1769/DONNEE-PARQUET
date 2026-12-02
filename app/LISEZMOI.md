@@ -70,9 +70,8 @@ endroit (`FORMULAS` dans `explore.py`).
 | Interface | React 19.1 · TypeScript 5.9 · Vite 7.1 · ECharts 6.1 · CSS natif |
 | Explicitement absents | NumPy, SciPy, pandas, statsmodels · react-router, Redux/Zustand, Tailwind, MUI, axios, react-query, toute lib d'animation |
 
-**Dix écrans en service** : Par où commencer (l'accueil) · DAMIR · Pathologies ·
-CSP · Mortalité · Population · Arrêts de travail · Simuler une réforme · Extraire ·
-Données & méthode.
+**Neuf écrans en service** : DAMIR · Pathologies · CSP · Mortalité · Population ·
+Arrêts de travail · Simuler une réforme · Extraire · Données & méthode.
 Croisements et Tableau sont **débranchés** depuis le 01/12/2026 (code et routes
 conservés, plus d'entrée dans la navigation).
 
@@ -1002,7 +1001,6 @@ quatre groupes.
 
 | Groupe | Entrées |
 |---|---|
-| *(en tête, sans titre)* | Par où commencer |
 | **EXPLORER** | DAMIR · Pathologies · CSP · Mortalité · Population · Arrêts de travail |
 | **SIMULER** | Simuler une réforme |
 | **EXTRAIRE** | Extraire |
@@ -1024,21 +1022,6 @@ Le périmètre et la mesure vivent dans la coquille et suivent d'une section à
 l'autre : changer de section est un changement de question, pas de sujet.
 
 ---
-
-### 10.0 Par où commencer — `pages/HomePage.tsx`
-
-*Entré le 02/12/2026.* L'écran qu'ouvre une adresse **nue** — celle de
-`DAMIR.bat` ; toute adresse qui nomme une page, même ancienne, garde sa
-destination. Six questions de manager, chacune un **lien** vers un écran déjà
-réglé (l'état vivant dans l'adresse, rien n'est recalculé ici) : frais de soins
-et tendance, reste à charge par grand poste, dépassements des consultations par
-région, remboursements par âge, arrêts de travail, simulation dentaire. Les
-liens portent la période par défaut et, pour DAMIR, `branch=soins`.
-
-Dessous, deux panneaux : **« À savoir avant de citer un chiffre »** — trois
-réserves, jamais repliées (AMO seulement, dernières années incomplètes, pas de
-personnes dans DAMIR) — et **« Trois gestes utiles »** (Copier le lien,
-Enregistrer en PNG, flèches ← →). Styles : `pages/home.css`, sur les jetons.
 
 ### 10.1 DAMIR — `pages/DamirPage.tsx`
 

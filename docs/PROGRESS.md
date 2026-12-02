@@ -1,4 +1,14 @@
 
+## Retrait de l'accueil « Par où commencer » (02/12/2026)
+
+- **Retiré, à la demande de l'utilisateur** (« je n'aime pas ») : la page
+  d'accueil, son entrée de navigation et `pages/home.css`. Une adresse nue
+  rouvre DAMIR, comme avant. Restent en place : le choix frais de soins /
+  prévoyance, les libellés de grands postes, « Compter les années ».
+- **Parité** : l'accueil n'apportait aucune capacité propre — ses six questions
+  étaient des liens vers des écrans existants, ses réserves figurent déjà sous
+  chaque graphique.
+
 ## Lecture manager — accueil, frais de soins / prévoyance, libellés (02/12/2026)
 
 - **Fait** : page « Par où commencer » (`pages/HomePage.tsx`, `pages/home.css`),
