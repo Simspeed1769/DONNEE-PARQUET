@@ -1,3 +1,10 @@
+## L'outil s'appelle OUTILS CACA PROUT (02/12/2026)
+
+- **Fait, à la demande de l'utilisateur** : « MA100 » devient « OUTILS CACA PROUT »
+  aux mêmes endroits (onglet, écran de chargement, logo, message d'erreur,
+  fenêtres des `.bat`, titre de l'API, rapport d'audit, titre du LISEZMOI).
+  Le logo tient sur deux lignes dans la barre latérale.
+
 
 ## L'outil s'appelle MA100 (02/12/2026)
 
