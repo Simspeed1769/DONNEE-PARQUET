@@ -1,4 +1,4 @@
-# OUTILS CACA PROUT — état des lieux complet
+# DAMIR Studio — état des lieux complet
 
 > **Ce document est un audit, pas une brochure.** Il décrit l'application telle
 > qu'elle est dans le dépôt au 15 août 2026, vérifiée par lecture du code et par

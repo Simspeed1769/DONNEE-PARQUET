@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title OUTILS CACA PROUT - Preparation
+title DAMIR Studio - Preparation
 cd /d "%~dp0"
 
 echo [1/5] Preparation de l'environnement Python...
@@ -39,7 +39,7 @@ if exist "data\cube_arrets.parquet" (
 )
 
 echo.
-echo OUTILS CACA PROUT est pret. Lancez maintenant DAMIR.bat.
+echo DAMIR Studio est pret. Lancez maintenant DAMIR.bat.
 pause
 exit /b 0
 

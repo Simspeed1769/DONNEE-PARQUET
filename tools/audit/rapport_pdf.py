@@ -237,10 +237,10 @@ def rendre_html(controles: list[Controle], phases: str) -> str:
 
     return f"""<!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
-<title>Audit des chiffres — OUTILS CACA PROUT</title>
+<title>Audit des chiffres — DAMIR Studio</title>
 <style>{CSS}</style></head><body>
 
-<p class="kicker">OUTILS CACA PROUT · Contrôle des données</p>
+<p class="kicker">DAMIR Studio · Contrôle des données</p>
 <h1>Les chiffres affichés sont-ils justes ?</h1>
 <p class="meta">
   Phase exécutée : {html.escape(phases)} — cohérence interne de DAMIR ·
@@ -353,7 +353,7 @@ dans l'écran Extraire, cocher « Ticket modérateur » pourrait modifier la val
 
 <footer>
   Rapport engendré par <code>python -m tools.audit.lancer</code> — il se régénère,
-  il ne se corrige pas à la main. OUTILS CACA PROUT · Forsides.
+  il ne se corrige pas à la main. DAMIR Studio · Forsides.
 </footer>
 </body></html>
 """

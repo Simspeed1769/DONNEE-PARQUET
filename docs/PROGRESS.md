@@ -1,3 +1,9 @@
+## Retour au nom DAMIR Studio (02/12/2026)
+
+- **Fait, à la demande de l'utilisateur** : l'outil reprend son nom d'origine,
+  « DAMIR Studio », partout où « MA100 » puis « OUTILS CACA PROUT » l'avaient
+  remplacé (fichiers restaurés à leur état d'avant les deux renommages).
+
 ## L'outil s'appelle OUTILS CACA PROUT (02/12/2026)
 
 - **Fait, à la demande de l'utilisateur** : « MA100 » devient « OUTILS CACA PROUT »
