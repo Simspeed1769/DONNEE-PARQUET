@@ -1,4 +1,4 @@
-export type PageKey = "damir" | "pathologies" | "csp" | "mortality" | "population" | "arrets" | "simulate" | "extraction" | "methodology";
+export type PageKey = "accueil" | "damir" | "pathologies" | "csp" | "mortality" | "population" | "arrets" | "simulate" | "extraction" | "methodology";
 export type MetricKind = "money" | "quantity" | "percent" | "index" | "raw";
 
 export type Region = { code: number; label: string };
@@ -60,6 +60,11 @@ export type Metadata = {
   default_start_year: number;
   default_end_year: number;
   grand_posts: string[];
+  /** Le libellé d'affichage des grands postes dont le nom de nomenclature ne
+   *  dit rien (« HP ») ; la valeur du filtre reste le nom de nomenclature.
+   *  Absent d'un cache ancien : on retombe alors sur le nom. */
+  grand_post_labels?: Record<string, string>;
+  branches?: Array<{ key: Branch; label: string; grand_posts: string[] }>;
   regions: Region[];
   source: string;
   cube_size_bytes: number;
@@ -80,9 +85,14 @@ export type Metadata = {
   semantic_version: string;
 };
 
+/** Les deux métiers d'un assureur de personnes, lus dans DAMIR. */
+export type Branch = "soins" | "prevoyance";
+
 export type AdvancedFilters = {
   start_year: number;
   end_year: number;
+  /** Frais de soins ou prévoyance ; null = tout DAMIR, comme les liens d'avant. */
+  branch: Branch | null;
   grand_post: string | null;
   post: string | null;
   sub_post: string | null;

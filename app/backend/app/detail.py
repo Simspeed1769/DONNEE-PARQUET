@@ -20,7 +20,7 @@ définitions et leurs refus viennent des mêmes tables.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, Field
 
@@ -33,6 +33,7 @@ from .analysis import (
     METRICS,
     BASE_METRICS,
     POSTES_SANS_BASE,
+    lacks_base,
     SECTORS,
     SEXES,
     UNIT_DEPENDENT_KEYS,
@@ -207,6 +208,7 @@ class DetailScope(BaseModel):
     post: str | None = None
     sub_post: str | None = None
     service_codes: list[int] = Field(default_factory=list)
+    branch: Literal["soins", "prevoyance"] | None = None
     #: variable -> codes retenus.
     filters: dict[str, list[int]] = Field(default_factory=dict)
 
@@ -243,7 +245,8 @@ def _expression(base: Base, key: str) -> str:
 
 def _filters(payload: DetailScope) -> FilterPayload:
     return FilterPayload(start_year=payload.start_year, end_year=payload.end_year, grand_post=payload.grand_post,
-                         post=payload.post, sub_post=payload.sub_post, service_codes=payload.service_codes)
+                         post=payload.post, sub_post=payload.sub_post, service_codes=payload.service_codes,
+                         branch=payload.branch)
 
 
 def _where(base: Base, payload: DetailScope, *, exclude_base_less: bool = False) -> tuple[str, list[Any]]:
@@ -318,7 +321,7 @@ def _measures(payload: DetailScope, base: Base, *, service: bool = False) -> lis
         reason = None
         if metric.unit_key in UNIT_DEPENDENT_KEYS:
             reason = refusal
-        elif key in BASE_METRICS and payload.grand_post in POSTES_SANS_BASE:
+        elif key in BASE_METRICS and lacks_base(payload.grand_post, payload.branch):
             reason = "Ce grand poste n’a pas de base de remboursement."
         cards.append({
             "key": key, "label": metric.label, "kind": metric.kind, "family": metric.family,

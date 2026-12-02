@@ -20,7 +20,7 @@ import {
   type BreakdownKey, type Scenario, type Simulation, type SimulationRequest,
 } from "../simulate/model";
 import type { HierarchyOptions, Metadata } from "../types";
-import { formatValue } from "../utils";
+import { formatValue, grandPostLabel } from "../utils";
 import "../simulate/simulate.css";
 
 type Props = { metadata: Metadata; routeVersion: number };
@@ -193,7 +193,7 @@ export function SimulatePage({ metadata, routeVersion }: Props) {
                 <label><span>Grand poste</span>
                   <select value={grandPost ?? ""} onChange={(event) => { setGrandPost(event.target.value || null); setPost(null); setSubPost(null); setCurrentRate(null); setProposed(null); }}>
                     <option value="">Choisir…</option>
-                    {metadata.grand_posts.map((item) => <option key={item} value={item}>{item}</option>)}
+                    {metadata.grand_posts.map((item) => <option key={item} value={item}>{grandPostLabel(metadata, item)}</option>)}
                   </select></label>
                 <label><span>Poste</span>
                   <select value={post ?? ""} disabled={!grandPost} onChange={(event) => { setPost(event.target.value || null); setSubPost(null); setCurrentRate(null); setProposed(null); }}>

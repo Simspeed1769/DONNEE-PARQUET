@@ -6,7 +6,7 @@ from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, Field
 
-from .modalites import C2S, MOTIVES
+from .modalites import C2S, MOTIVES, PREVOYANCE_GRAND_POSTES, grand_poste_label
 
 
 class QueryRepository(Protocol):
@@ -275,6 +275,9 @@ class FilterPayload(BaseModel):
     motives: list[int] = Field(default_factory=list)
     c2s: list[int] = Field(default_factory=list)
     ald: int | None = Field(default=None, ge=0, le=1)
+    #: Frais de soins ou prévoyance : un découpage des grands postes, pas un
+    #: grand poste. Absent = tout DAMIR, ce que lisaient les liens d'avant.
+    branch: Literal["soins", "prevoyance"] | None = None
 
 
 class ExtractionRequest(FilterPayload):
@@ -310,6 +313,34 @@ def _in_filter(clauses: list[str], params: list[Any], column: str, values: list[
         params.extend(values)
 
 
+def effective_branch(payload: Any) -> str | None:
+    """La branche ne compte que tant qu'aucun grand poste ni aucune prestation
+    n'est choisi : ceux-ci la déterminent déjà. Sans cette règle, une série de
+    Comparer réglée sur les IJ dans un écran « frais de soins » serait vide."""
+    branch = getattr(payload, "branch", None)
+    if branch is None or getattr(payload, "grand_post", None) or getattr(payload, "service_codes", None):
+        return None
+    return branch
+
+
+def branch_filter(clauses: list[str], params: list[Any], column: str, branch: str | None) -> None:
+    """Frais de soins ou prévoyance, par une sous-requête sur la transcodification :
+    tous les appelants de `cube_where` ne joignent pas `transco`."""
+    if branch is None:
+        return
+    operator = "IN" if branch == "prevoyance" else "NOT IN"
+    placeholders = ",".join("?" for _ in PREVOYANCE_GRAND_POSTES)
+    clauses.append(f"{column} {operator} (SELECT prs_nat FROM transco WHERE grand_poste IN ({placeholders}))")
+    params.extend(PREVOYANCE_GRAND_POSTES)
+
+
+def lacks_base(grand_post: str | None, branch: str | None) -> bool:
+    """Vrai quand tout le périmètre est sans base de remboursement : un grand
+    poste qui n'en a pas, ou la prévoyance, dont les deux grands postes n'en
+    ont pas."""
+    return grand_post in POSTES_SANS_BASE or (not grand_post and branch == "prevoyance")
+
+
 def cube_where(payload: FilterPayload, *, ignore_sex: bool = False,
                available: frozenset[str] | None = None,
                exclude_base_less: bool = False, year_column: str = "c.soi_ann",
@@ -340,6 +371,7 @@ def cube_where(payload: FilterPayload, *, ignore_sex: bool = False,
         if value:
             clauses.append(f"{column} = ?")
             params.append(value)
+    branch_filter(clauses, params, "c.prs_nat", effective_branch(payload))
     _in_filter(clauses, params, "c.prs_nat", payload.service_codes)
     if not ignore_sex:
         _in_filter(clauses, params, "c.sexe", payload.sexes)
@@ -385,6 +417,7 @@ def delay_where(payload: FilterPayload, *, payment_axis: bool = False) -> tuple[
         if value:
             clauses.append(f"{column} = ?")
             params.append(value)
+    branch_filter(clauses, params, "d.prs_nat", effective_branch(payload))
     _in_filter(clauses, params, "d.prs_nat", payload.service_codes)
     return " AND ".join(clauses), params
 
@@ -398,6 +431,8 @@ def _metric(key: str) -> Metric:
 def _mapped_label(dimension: str, value: Any, regions: dict[int, str]) -> str:
     if value is None:
         return "Non renseigné"
+    if dimension == "grand_post":
+        return grand_poste_label(str(value))
     if dimension not in ("sex", "age", "region", "insurance", "envelope", "ald",
                          "sector", "facility", "motive", "c2s"):
         return str(value)

@@ -39,7 +39,7 @@ import { downloadText } from "../api";
 import { periodValue, yearValues, type PanoramaResponse } from "../panorama/model";
 import type { ExploreMeasure } from "../explore/model";
 import type { AdvancedFilters, Metadata } from "../types";
-import { csvFromRows, formatValue, motivesShortcutLabel, writeFilters } from "../utils";
+import { csvFromRows, formatValue, motivesShortcutLabel, scopeSubject, writeFilters } from "../utils";
 
 /** Le périmètre et la mesure appartiennent à l'écran DAMIR, pas à la section :
  *  passer d'une section à l'autre est un changement de question, pas de sujet. */
@@ -110,7 +110,10 @@ export function scopeSummary(metadata: Metadata, filters: AdvancedFilters,
           (count) => `${count} tranches d’âge`),
     named(filters.sexes, metadata.sexes, "femmes et hommes",
           (count) => `${count} modalités de sexe`),
-    filters.sub_post ?? filters.post ?? filters.grand_post ?? null,
+    filters.branch || filters.grand_post ? (() => {
+      const subject = scopeSubject(metadata, filters);
+      return subject === subjectLabel ? null : subject;
+    })() : null,
     filters.ald === null ? null : filters.ald ? "ALD uniquement" : "hors ALD",
     filters.motives.length ? motivesShortcutLabel(metadata, filters.motives) ?? named(filters.motives, metadata.motives, "", (count) => `${count} motifs d’exonération`) : null,
     filters.c2s.length ? named(filters.c2s, metadata.c2s, "", (count) => `${count} modalités de C2S`) : null,
@@ -330,7 +333,7 @@ export function PanoramaSection({
   const subjectSummary = useMemo(() => {
     if (!response) return "toutes prestations";
     if (!subjects.length) {
-      return filters.sub_post ?? filters.post ?? filters.grand_post ?? "Toutes prestations";
+      return scopeSubject(metadata, filters);
     }
     if (response.subjects.length === 1) return response.subjects[0].label;
     return `${response.subjects.length} prestations comparées`;

@@ -1,4 +1,4 @@
-import type { AdvancedFilters, Metadata, MetricKind } from "./types";
+import type { AdvancedFilters, Branch, Metadata, MetricKind } from "./types";
 
 /** L'échelle courte du métier, et rien au-dessus du milliard.
  *
@@ -105,6 +105,7 @@ export function defaultFilters(metadata: Metadata): AdvancedFilters {
   return {
     start_year: metadata.default_start_year,
     end_year: metadata.default_end_year,
+    branch: null,
     grand_post: null,
     post: null,
     sub_post: null,
@@ -120,6 +121,45 @@ export function defaultFilters(metadata: Metadata): AdvancedFilters {
     c2s: [],
     ald: null,
   };
+}
+
+/** Le nom lisible d'un grand poste (« HP » → « Forfaits et dotations hors
+ *  actes (HP) »). La valeur du filtre, elle, reste celle de la nomenclature. */
+export function grandPostLabel(metadata: Metadata, value: string): string {
+  return metadata.grand_post_labels?.[value] ?? value;
+}
+
+/** « Frais de soins » ou « Prévoyance (IJ, invalidité, décès) ». */
+export function branchLabel(metadata: Metadata, branch: Branch): string {
+  return metadata.branches?.find((item) => item.key === branch)?.label
+    ?? (branch === "soins" ? "Frais de soins" : "Prévoyance");
+}
+
+/** La valeur du sélecteur « Grand poste » : un grand poste, ou une branche
+ *  entière préfixée par `@` (« @soins »), ou rien. */
+export function grandPostChoice(filters: AdvancedFilters): string {
+  return filters.grand_post ?? (filters.branch ? `@${filters.branch}` : "");
+}
+
+/** Ce que change le choix d'une ligne du sélecteur « Grand poste ». Un grand
+ *  poste détermine sa branche : la branche retombe à null, et c'est le grand
+ *  poste qui décrit le périmètre. */
+export function applyGrandPostChoice(choice: string): Partial<AdvancedFilters> {
+  const reset = { post: null, sub_post: null, service_codes: [] as number[] };
+  if (choice === "@soins" || choice === "@prevoyance") {
+    return { ...reset, branch: choice.slice(1) as Branch, grand_post: null };
+  }
+  return { ...reset, branch: null, grand_post: choice || null };
+}
+
+/** Ce que décrit le périmètre de prestations, du plus fin au plus large :
+ *  le titre d'un graphique et le nom de son image exportée. */
+export function scopeSubject(metadata: Metadata, filters: AdvancedFilters): string {
+  if (filters.sub_post) return filters.sub_post;
+  if (filters.post) return filters.post;
+  if (filters.grand_post) return grandPostLabel(metadata, filters.grand_post);
+  if (filters.branch) return branchLabel(metadata, filters.branch);
+  return "Toutes prestations";
 }
 
 /** Les six motifs d'exonération au titre d'une ALD : EXO_MTF 41 à 46. Le
@@ -159,6 +199,7 @@ export function filtersFromSearch(metadata: Metadata, params: URLSearchParams, p
     ...defaults,
     start_year: Number.isFinite(start) && start ? start : defaults.start_year,
     end_year: Number.isFinite(end) && end ? end : defaults.end_year,
+    branch: read("branch") === "soins" || read("branch") === "prevoyance" ? read("branch") as Branch : null,
     grand_post: read("grand_post") || null,
     post: read("post") || null,
     sub_post: read("sub_post") || null,
@@ -186,6 +227,7 @@ export function writeFilters(params: URLSearchParams, filters: AdvancedFilters, 
   };
   put("start_year", filters.start_year);
   put("end_year", filters.end_year);
+  put("branch", filters.branch);
   put("grand_post", filters.grand_post);
   put("post", filters.post);
   put("sub_post", filters.sub_post);

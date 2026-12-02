@@ -24,6 +24,7 @@ from .analysis import (
     METRICS,
     BASE_METRICS,
     POSTES_SANS_BASE,
+    lacks_base,
     FilterPayload,
     QueryRepository,
     _mapped_label,
@@ -247,7 +248,7 @@ def _measure_availability(payload: ExploreRequest, settlement: bool = False) -> 
             reason = "Seul le montant remboursé existe en date de remboursement."
         elif metric.requires_homogeneous_unit and len(payload.service_codes) != 1:
             reason = "Sélectionnez une prestation précise : les volumes ne s’additionnent pas entre prestations."
-        elif key in BASE_METRICS and payload.grand_post in POSTES_SANS_BASE:
+        elif key in BASE_METRICS and lacks_base(payload.grand_post, payload.branch):
             reason = "Ce grand poste n’a pas de base de remboursement."
         reasons[key] = reason
     return reasons

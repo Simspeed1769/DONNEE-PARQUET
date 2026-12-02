@@ -49,7 +49,8 @@ def _scope(payload: FilterPayload | None) -> tuple[str, list[Any]]:
     if payload is None:
         return "1 = 1", []
     scope = FilterPayload(start_year=2000, end_year=2100, grand_post=payload.grand_post,
-                          post=payload.post, sub_post=payload.sub_post, service_codes=payload.service_codes)
+                          post=payload.post, sub_post=payload.sub_post, service_codes=payload.service_codes,
+                          branch=payload.branch)
     return delay_where(scope)
 
 

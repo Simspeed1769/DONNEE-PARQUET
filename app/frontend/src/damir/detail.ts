@@ -13,6 +13,7 @@ import { resolveForm, type FormOption, type Reading } from "../charts/reading";
 import type { ChartTokens } from "../charts/tokens";
 import { evaluate, type ExploreMeasure } from "../explore/model";
 import { formatValue } from "../utils";
+import type { Branch } from "../types";
 
 export type DetailVariable = {
   key: string; label: string; group: string; ordered: boolean; note: string | null; source: string;
@@ -26,6 +27,7 @@ export type DetailMetadata = { available: boolean; bases: DetailBase[]; source: 
 
 export type DetailScope = {
   base: string; start_year: number; end_year: number;
+  branch: Branch | null;
   grand_post: string | null; post: string | null; sub_post: string | null; service_codes: number[];
   filters: Record<string, number[]>;
 };

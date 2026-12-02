@@ -18,6 +18,7 @@ import { crossReading, type DetailMetadata, type DetailView } from "./detail";
 import { detailScope, resolveChoice, variableGroups, variableMeasure } from "./moreVariables";
 import type { SectionProps } from "./PanoramaSection";
 import "./moreVariables.css";
+import { scopeSubject } from "../utils";
 
 type Props = SectionProps & { detail: DetailMetadata };
 
@@ -72,7 +73,7 @@ export function CrossSection({ detail, metadata, filters, setFilters, measureKey
 
   const reading = row && current && measure
     ? crossReading({ base: row.base, view: current, measure, form: formAsked, tokens }) : null;
-  const subject = filters.sub_post ?? filters.post ?? filters.grand_post ?? "Toutes prestations";
+  const subject = scopeSubject(metadata, filters);
   const scopeText = [row?.base.label, subject, String(year)].filter(Boolean).join(" · ");
 
   const extract = () => {

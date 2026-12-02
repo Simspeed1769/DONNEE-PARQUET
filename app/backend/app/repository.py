@@ -25,6 +25,7 @@ import duckdb
 from openpyxl import load_workbook
 
 from .cache import DiskCache, fingerprint
+from .modalites import BRANCHES, GRAND_POSTE_LABELS, PREVOYANCE_GRAND_POSTES
 
 
 APP_DIR = Path(__file__).resolve().parent
@@ -390,6 +391,12 @@ class DamirRepository:
             "default_start_year": default_start_year,
             "default_end_year": default_end_year,
             "grand_posts": [str(row["label"]) for row in grand_posts],
+            "grand_post_labels": dict(GRAND_POSTE_LABELS),
+            "branches": [
+                {"key": key, "label": label, "grand_posts": [
+                    str(row["label"]) for row in grand_posts
+                    if (str(row["label"]) in PREVOYANCE_GRAND_POSTES) == (key == "prevoyance")]}
+                for key, label in BRANCHES.items()],
             "regions": regions,
             "source": "Open DAMIR · Assurance Maladie",
             # La taille de ce qui est réellement lu, pas celle d'un fichier qui

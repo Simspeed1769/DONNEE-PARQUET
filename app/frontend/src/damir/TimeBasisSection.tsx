@@ -5,7 +5,7 @@ import { EChart } from "../charts/EChart";
 import { useChartTokens, type ChartTokens } from "../charts/tokens";
 import { ExportPngButton } from "../components/ExportPngButton";
 import { seriesOption, type ChartRow } from "../panorama/charts";
-import { formatValue } from "../utils";
+import { formatValue, scopeSubject } from "../utils";
 import { essentialChart } from "./essentialChart";
 import type { SectionProps } from "./PanoramaSection";
 
@@ -59,7 +59,7 @@ export function TimeBasisSection({ metadata, filters, setFilters }: SectionProps
   const card = data?.measures.find((item) => item.key === active);
   const kind = card?.kind === "percent" ? "percent" : "money";
 
-  const subject = filters.sub_post ?? filters.post ?? filters.grand_post ?? "Toutes prestations";
+  const subject = scopeSubject(metadata, filters);
   // Un périmètre restreint s'annonce : l'image exportée n'a personne pour le rappeler.
   const narrowed = [filters.regions, filters.ages, filters.sexes, filters.insurances, filters.envelopes, filters.sectors,
     filters.facilities, filters.motives, filters.c2s].filter((item) => item.length).length + (filters.ald === null ? 0 : 1);

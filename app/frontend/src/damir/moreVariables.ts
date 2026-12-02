@@ -95,7 +95,7 @@ export function detailScope(base: DetailBase, filters: AdvancedFilters): { scope
       base: base.key,
       start_year: Math.max(filters.start_year, first),
       end_year: Math.min(filters.end_year, last),
-      grand_post: filters.grand_post, post: filters.post, sub_post: filters.sub_post,
+      branch: filters.branch, grand_post: filters.grand_post, post: filters.post, sub_post: filters.sub_post,
       service_codes: filters.service_codes, filters: applied,
     },
     ignored,

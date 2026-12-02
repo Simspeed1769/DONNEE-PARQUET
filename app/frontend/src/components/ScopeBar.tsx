@@ -19,7 +19,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { getHierarchy } from "../api";
 import type { AdvancedFilters, HierarchyOptions, Metadata } from "../types";
-import { defaultFilters, motiveShortcuts, sameCodes } from "../utils";
+import { applyGrandPostChoice, defaultFilters, grandPostChoice, grandPostLabel, motiveShortcuts, sameCodes } from "../utils";
 import { InfoHint } from "./InfoHint";
 import { MultiSelect } from "./MultiSelect";
 import "./motiveShortcuts.css";
@@ -146,14 +146,27 @@ export function ScopeBar({ metadata, value, onChange, children, hidden = [], loa
   return (
     <section className={`panel scope-bar ${className}`} aria-label="Portée de l’analyse">
       <div className="scope-bar-row scope-bar-service">
+        {/* Frais de soins et prévoyance sont les deux métiers du lecteur : le
+            total de DAMIR les mêle (les IJ y pèsent 14 % en 2024). Le choix
+            vit ici, en tête de la liste des grands postes, parce que c'est là
+            qu'on choisit ce qu'on regarde. */}
         <label>
           <span>Grand poste</span>
           <select
-            value={draft.grand_post ?? ""}
-            onChange={(event) => patch({ grand_post: event.target.value || null, post: null, sub_post: null, service_codes: [] })}
+            value={grandPostChoice(draft)}
+            onChange={(event) => patch(applyGrandPostChoice(event.target.value))}
           >
-            <option value="">Tous les grands postes</option>
-            {metadata.grand_posts.map((item) => <option key={item}>{item}</option>)}
+            <option value="">Toutes prestations (soins et prévoyance)</option>
+            {metadata.branches?.length && metadata.branches.every((branch) => Array.isArray(branch.grand_posts))
+              ? metadata.branches.map((branch) => (
+                <optgroup key={branch.key} label={branch.label}>
+                  <option value={`@${branch.key}`}>
+                    {branch.key === "soins" ? "Tous les frais de soins" : "Toute la prévoyance"}
+                  </option>
+                  {branch.grand_posts.map((item) => <option key={item} value={item}>{grandPostLabel(metadata, item)}</option>)}
+                </optgroup>
+              ))
+              : metadata.grand_posts.map((item) => <option key={item} value={item}>{grandPostLabel(metadata, item)}</option>)}
           </select>
         </label>
 

@@ -1,4 +1,37 @@
 
+## Lecture manager — accueil, frais de soins / prévoyance, libellés (02/12/2026)
+
+- **Fait** : page « Par où commencer » (`pages/HomePage.tsx`, `pages/home.css`),
+  ouverte par une adresse nue — celle de `DAMIR.bat`. Six questions, chacune un
+  lien vers un écran réglé ; trois réserves toujours visibles ; trois gestes.
+  Toute adresse qui nomme une page garde sa destination.
+- **Fait** : filtre `branch` (frais de soins / prévoyance), porté par
+  `cube_where` et `delay_where` par sous-requête sur `transco`. Prévoyance =
+  « Indemnités Journalières » + « Invalidité, Décès & Rentes ». Offert en tête de
+  la liste des grands postes (barre de portée, panneau de filtres, Extraire),
+  dans l'adresse, dans les titres et dans la feuille Métadonnées des exports.
+- **Fait** : libellés d'affichage de trois grands postes (`GRAND_POSTE_LABELS`) :
+  « HP » → « Forfaits et dotations hors actes (HP) », « Autres » →
+  « Participations, franchises et divers », « Rémunérations forfaitaires des PS »
+  → « … des professionnels ». La valeur du filtre, des liens et des tests ne
+  change pas.
+- **Fait** : « Lecture des années » devient « Compter les années », boutons
+  « Selon l'année du soin / du paiement », explication derrière `InfoHint`.
+- **Décision** : par défaut, la branche reste « tout » — un ancien lien sans
+  `branch` redonne 147,09 Md€ en 2024 ; « Frais de soins » donne 126,1 Md€.
+  Les questions de l'accueil, elles, ouvrent en frais de soins.
+- **Décision** : un grand poste ou une prestation choisis l'emportent sur la
+  branche (`effective_branch`) : une série « IJ » dans un écran « frais de
+  soins » n'est pas vide. Les mesures à base de remboursement sont indisponibles
+  en prévoyance (`lacks_base`).
+- **Corrigé en route** : le cache disque des métadonnées passe à la version 11 ;
+  une entrée écrite en version 10 sans les grands postes par branche faisait
+  tomber la page. Le sélecteur retombe désormais sur la liste à plat.
+- **Écarté pour la phase 1 (fiabilité)** : la note « transports inclus » sur
+  Hospitalisation (6,2 Md€ de transports en 2024 sous ce grand poste).
+- **Non vérifié** : thème sombre de l'accueil ; largeur sous 1 272 px.
+- **Tests** : `test_branch.py` (6) ; 150 verts, build vert, écrans relus sur 8011.
+
 ## Cubes V5 — Les nouvelles variables entrent dans l'outil (25/11/2026)
 
 - **Fait** : cubes V5 en place (compact, règlements, arrêts, tarif, praticiens,

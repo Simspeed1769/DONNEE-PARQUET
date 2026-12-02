@@ -25,9 +25,10 @@ import type { DetailMetadata } from "../damir/detail";
 import { PanoramaSection } from "../damir/PanoramaSection";
 import { TimeBasisSection, type TimeBasis } from "../damir/TimeBasisSection";
 import "../damir/timeBasis.css";
+import { InfoHint } from "../components/InfoHint";
 import { hasLegacyCompareParams, redirectLegacyCompareParams } from "../damir/legacyCompare";
 import type { AdvancedFilters, Metadata, Reliability } from "../types";
-import { filtersFromSearch, writeFilters, yearStatusLabel } from "../utils";
+import { filtersFromSearch, scopeSubject, writeFilters, yearStatusLabel } from "../utils";
 
 /** Réécrit l'adresse une fois, avant que quoi que ce soit — ici ou dans les
  *  sections filles, qui relisent chacune `window.location` de leur côté —
@@ -196,10 +197,15 @@ export function DamirPage({ metadata, routeVersion, onOpenExtraction, onOpenMeth
        *  140 ms gagnées ne tient pas : la bascule est instantanée. */}
       {section === "panorama" && metadata.has_delays ? (
         <div className="time-basis-controls">
-          <span>Lecture des années</span>
+          {/* Les mots du métier gardés entre parenthèses : l'actuaire les
+              cherche, le manager lit la question avant eux. */}
+          <span>Compter les années</span>
+          <InfoHint label="les deux façons de compter les années">
+            Selon l’année du soin, la dernière année est incomplète tant que tout n’est pas remboursé. Selon l’année du paiement, elle est complète, mais elle mêle des soins d’années antérieures.
+          </InfoHint>
           <div className="pathology-toggle" role="group" aria-label="Datation des remboursements">
-            {([{ key: "care", label: "Année de soins (survenance)" },
-              { key: "payment", label: "Année de règlement AMO" }] as const).map((item) => (
+            {([{ key: "care", label: "Selon l’année du soin (survenance)" },
+              { key: "payment", label: "Selon l’année du paiement (règlement AMO)" }] as const).map((item) => (
               <button key={item.key} type="button" className={timeBasis === item.key ? "active" : ""}
                 aria-pressed={timeBasis === item.key} onClick={() => setTimeBasis(item.key)}>{item.label}</button>
             ))}
@@ -211,7 +217,7 @@ export function DamirPage({ metadata, routeVersion, onOpenExtraction, onOpenMeth
           Durée des arrêts, nombre de personnes et secteur d’activité : <button type="button" onClick={onOpenArrets}>Arrêts de travail →</button>
         </p>
       ) : null}
-      {section === "panorama" && scoped ? <LiquidationPanel reliability={scoped} filters={filters} /> : null}
+      {section === "panorama" && scoped ? <LiquidationPanel reliability={scoped} filters={filters} metadata={metadata} /> : null}
       {section === "panorama" && timeBasis === "care" ? <PanoramaSection {...shared} detail={detail} /> : null}
       {section === "panorama" && timeBasis === "payment" ? <TimeBasisSection {...shared} /> : null}
       {section === "compare" ? <CompareSection {...shared} /> : null}
@@ -223,8 +229,8 @@ export function DamirPage({ metadata, routeVersion, onOpenExtraction, onOpenMeth
  *  seuils de la courbe. Replié parce qu'on vient au Panorama pour lire une
  *  prestation, pas sa liquidation — mais quand on projette une année
  *  incomplète, c'est ici qu'on trouve par quoi diviser. */
-function LiquidationPanel({ reliability, filters }: { reliability: Reliability; filters: AdvancedFilters }) {
-  const subject = filters.sub_post ?? filters.post ?? filters.grand_post ?? "Toutes prestations";
+function LiquidationPanel({ reliability, filters, metadata }: { reliability: Reliability; filters: AdvancedFilters; metadata: Metadata }) {
+  const subject = scopeSubject(metadata, filters);
   const rows = reliability.completeness.filter((row) => row.year >= 2016);
   const latest = reliability.latest_flow;
   const cutoff = latest ? `${String(latest % 100).padStart(2, "0")}/${Math.floor(latest / 100)}` : "";

@@ -183,3 +183,28 @@ DAILY_FEE = {
     0: "Régime obligatoire", 1: "Régime local Alsace-Moselle", 2: "Assuré",
     3: "Organisme complémentaire", 8: "Sans objet", 9: "Inconnu",
 }
+
+#: Les deux métiers d'un assureur de personnes, lus dans DAMIR. La prévoyance
+#: n'y est représentée que par ses prestations en espèces versées par
+#: l'Assurance Maladie : indemnités journalières, et invalidité, décès, rentes —
+#: ce dernier poste est presque vide, les pensions d'invalidité n'étant pas
+#: dans Open DAMIR. Tout le reste est compté en frais de soins.
+PREVOYANCE_GRAND_POSTES = ("Indemnités Journalières", "Invalidité, Décès & Rentes")
+BRANCHES = {"soins": "Frais de soins", "prevoyance": "Prévoyance (IJ, invalidité, décès)"}
+
+#: Les grands postes dont le nom de la nomenclature ne dit rien à un lecteur
+#: non spécialiste. Seul l'affichage change : la valeur du filtre, celle des
+#: liens partagés et des tests reste le nom de la nomenclature.
+#: « HP » porte les forfaits et dotations versés hors acte (missions d'intérêt
+#: général, rémunération sur objectifs, CPTS) ; « Autres » est surtout fait des
+#: participations forfaitaires et franchises retenues aux assurés, d'où son
+#: montant négatif.
+GRAND_POSTE_LABELS = {
+    "HP": "Forfaits et dotations hors actes (HP)",
+    "Autres": "Participations, franchises et divers",
+    "Rémunérations forfaitaires des PS": "Rémunérations forfaitaires des professionnels",
+}
+
+
+def grand_poste_label(value: str) -> str:
+    return GRAND_POSTE_LABELS.get(value, value)

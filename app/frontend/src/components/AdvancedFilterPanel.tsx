@@ -3,7 +3,7 @@ import { AnimatePresence } from "motion/react";
 import { m } from "./motion";
 import { getHierarchy } from "../api";
 import type { AdvancedFilters, HierarchyOptions, Metadata } from "../types";
-import { yearStatusLabel } from "../utils";
+import { applyGrandPostChoice, grandPostChoice, grandPostLabel, yearStatusLabel } from "../utils";
 import { MotiveShortcuts } from "./ScopeBar";
 import { ChoiceSelect } from "./ChoiceSelect";
 import { MultiSelect } from "./MultiSelect";
@@ -29,10 +29,24 @@ export type FilterField = keyof AdvancedFilters;
 
 const EMPTY_OPTIONS: HierarchyOptions = { posts: [], sub_posts: [], services: [] };
 
+/** Les lignes du sélecteur « Grand poste » : tout, une branche entière, puis
+ *  chaque grand poste sous son libellé lisible. */
+function grandPostOptions(metadata: Metadata): Array<{ value: string; label: string }> {
+  return [
+    { value: "", label: "Toutes prestations (soins et prévoyance)" },
+    ...(metadata.branches?.length ? [
+      { value: "@soins", label: "Tous les frais de soins" },
+      { value: "@prevoyance", label: "Toute la prévoyance (IJ, invalidité, décès)" },
+    ] : []),
+    ...metadata.grand_posts.map((item) => ({ value: item, label: grandPostLabel(metadata, item) })),
+  ];
+}
+
 export function defaultAdvancedFilters(metadata: Metadata): AdvancedFilters {
   return {
     start_year: metadata.default_start_year,
     end_year: metadata.default_end_year,
+    branch: null,
     grand_post: null,
     post: null,
     sub_post: null,
@@ -107,7 +121,7 @@ export function AdvancedFilterPanel({
   const fieldNode = (field: FilterField) => {
     switch (field) {
       case "grand_post":
-        return <ChoiceSelect key={field} label="Grand poste" disabled={disabled.has("grand_post")} value={value.grand_post ?? ""} onChange={(next) => patch({ grand_post: next || null, post: null, sub_post: null, service_codes: [] })} options={[{ value: "", label: "Tous les grands postes" }, ...metadata.grand_posts.map((item) => ({ value: item, label: item }))]} />;
+        return <ChoiceSelect key={field} label="Grand poste" disabled={disabled.has("grand_post")} value={grandPostChoice(value)} onChange={(next) => patch(applyGrandPostChoice(next))} options={grandPostOptions(metadata)} />;
       case "post":
         return <ChoiceSelect key={field} label="Poste" disabled={disabled.has("post") || !value.grand_post || optionsLoading} value={value.post ?? ""} onChange={(next) => patch({ post: next || null, sub_post: null, service_codes: [] })} options={[{ value: "", label: "Tout le grand poste" }, ...options.posts.map((item) => ({ value: item, label: item }))]} />;
       case "sub_post":
@@ -172,7 +186,7 @@ export function AdvancedFilterPanel({
       {(["grand_post", "post", "sub_post", "service_codes"] as FilterField[])
         .some((field) => !hidden.has(field) && !folded.has(field)) ? <section className="filter-section">
         <div className="filter-section-title"><strong>Prestations</strong></div>
-        {!hidden.has("grand_post") && !folded.has("grand_post") ? <ChoiceSelect label="Grand poste" disabled={disabled.has("grand_post")} value={value.grand_post ?? ""} onChange={(next) => patch({ grand_post: next || null, post: null, sub_post: null, service_codes: [] })} options={[{ value: "", label: "Tous les grands postes" }, ...metadata.grand_posts.map((item) => ({ value: item, label: item }))]} /> : null}
+        {!hidden.has("grand_post") && !folded.has("grand_post") ? <ChoiceSelect label="Grand poste" disabled={disabled.has("grand_post")} value={grandPostChoice(value)} onChange={(next) => patch(applyGrandPostChoice(next))} options={grandPostOptions(metadata)} /> : null}
         {!hidden.has("post") && !folded.has("post") ? <ChoiceSelect label="Poste" disabled={disabled.has("post") || !value.grand_post || optionsLoading} value={value.post ?? ""} onChange={(next) => patch({ post: next || null, sub_post: null, service_codes: [] })} options={[{ value: "", label: "Tout le grand poste" }, ...options.posts.map((item) => ({ value: item, label: item }))]} /> : null}
         {!hidden.has("sub_post") && !folded.has("sub_post") ? <ChoiceSelect label="Sous-poste" disabled={disabled.has("sub_post") || !value.post || optionsLoading} value={value.sub_post ?? ""} onChange={(next) => patch({ sub_post: next || null, service_codes: [] })} options={[{ value: "", label: "Tout le poste" }, ...options.sub_posts.map((item) => ({ value: item, label: item }))]} /> : null}
         {!hidden.has("service_codes") && !folded.has("service_codes") ? <MultiSelect

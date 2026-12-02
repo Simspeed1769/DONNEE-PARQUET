@@ -142,6 +142,7 @@ export function ExtractionPage({ metadata, routeVersion, onSourceChange, onOpenM
     base: detailBase?.key ?? "tarif",
     start_year: detailStartYear,
     end_year: detailEndYear,
+    branch: null,
     grand_post: detailPost || null,
     ...detailSubScope,
     filters: Object.fromEntries(Object.entries(detailFilters)

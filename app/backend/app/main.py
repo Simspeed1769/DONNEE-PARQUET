@@ -18,6 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from openpyxl import load_workbook
 
 from .cache import DiskCache, fingerprint
+from .modalites import BRANCHES
 from .exports import ExportSpec, csv_response, metadata_header, xlsx_response
 from .analysis import (
     DIMENSIONS,
@@ -195,7 +196,9 @@ DISK_CACHE = DiskCache(CACHE_DIR)
 #: 25/11/2026 : motif d'exonération détaillé et C2S, libellé « Outre-mer », puis
 #: numéro devant le libellé des motifs.
 #: 26/11/2026 : base de remboursement et taux effectif.
-METADATA_SCHEMA = 9
+#: 02/12/2026 : libellés d’affichage des grands postes et branches soins / prévoyance,
+#: avec la liste des grands postes de chaque branche.
+METADATA_SCHEMA = 11
 
 
 def _build_metadata() -> dict[str, Any]:
@@ -345,7 +348,8 @@ def reliability_view(payload: FilterPayload) -> dict[str, Any]:
     regarde.
     """
     scope = FilterPayload(start_year=2000, end_year=2100, grand_post=payload.grand_post,
-                          post=payload.post, sub_post=payload.sub_post, service_codes=payload.service_codes)
+                          post=payload.post, sub_post=payload.sub_post, service_codes=payload.service_codes,
+                          branch=payload.branch)
     try:
         return _liquidation_cached(scope.model_dump_json())
     except ValueError as exc:
@@ -870,6 +874,7 @@ def _damir_spec(payload: ExtractionRequest) -> ExportSpec:
         metadata=[
             *metadata_header("Open DAMIR · Assurance Maladie"),
             ["Période", f"{payload.start_year}–{payload.end_year}"],
+            ["Branche", BRANCHES.get(payload.branch, "Frais de soins et prévoyance") if payload.branch else "Frais de soins et prévoyance"],
             ["Grand poste", payload.grand_post or "Tous"],
             ["Poste", payload.post or "Tous"],
             ["Sous-poste", payload.sub_post or "Tous"],

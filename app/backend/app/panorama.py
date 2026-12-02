@@ -31,6 +31,7 @@ from .analysis import (
     METRICS,
     BASE_METRICS,
     POSTES_SANS_BASE,
+    lacks_base,
     UNIT_DEPENDENT_KEYS,
     FilterPayload,
     QueryRepository,
@@ -214,7 +215,7 @@ def _availability(payload: PanoramaRequest) -> dict[str, str | None]:
         reason: str | None = None
         if metric.unit_key in UNIT_DEPENDENT_KEYS and refusal:
             reason = refusal
-        elif key in BASE_METRICS and payload.grand_post in POSTES_SANS_BASE:
+        elif key in BASE_METRICS and lacks_base(payload.grand_post, payload.branch):
             reason = "Ce grand poste n’a pas de base de remboursement."
         reasons[key] = reason
     return reasons
