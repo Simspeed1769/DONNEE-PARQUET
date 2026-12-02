@@ -144,7 +144,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(
-    title="DAMIR Studio API",
+    title="MA100 API",
     description="API locale de consultation du cube Open DAMIR.",
     version="0.1.0",
     lifespan=lifespan,

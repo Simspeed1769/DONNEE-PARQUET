@@ -1,4 +1,15 @@
 
+## L'outil s'appelle MA100 (02/12/2026)
+
+- **Fait, à la demande de l'utilisateur** : « DAMIR Studio » devient « MA100 »
+  partout où il se lit — onglet du navigateur, écran de chargement, logo
+  (« MA100 / Forsides »), message d'erreur de démarrage, fenêtres de `DAMIR.bat`
+  et `preparer.bat`, titre de l'API, rapport d'audit, titre du LISEZMOI.
+- **Gardé** : l'écran « DAMIR » et les mentions « Open DAMIR » — c'est le nom
+  de la base de l'Assurance Maladie, pas celui de l'outil. Les noms de fichiers
+  (`DAMIR.bat`, dossier `Outil_DAMIR`) et l'audit déjà généré
+  (`docs/audit/`, à ne pas retoucher à la main) ne changent pas.
+
 ## Retrait de l'accueil « Par où commencer » (02/12/2026)
 
 - **Retiré, à la demande de l'utilisateur** (« je n'aime pas ») : la page
