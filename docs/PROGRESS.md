@@ -1,3 +1,13 @@
+## Arrêts de travail : section « Motifs et prescripteurs » débranchée (03/12/2026)
+
+- **Fait, à la demande de l’utilisateur** (« enlève-le pour l’instant ») : l’onglet
+  n’est plus offert ; un ancien lien `section=motifs` ouvre le Panorama.
+- **Gardé** : le code (`MotifsSection.tsx`, `arrets_damir.py`) et la route serveur,
+  pour la rouvrir d’un drapeau (`MOTIFS_ON` dans `ArretsPage.tsx`).
+- **Équivalent** : l’écran DAMIR sur les indemnités journalières garde le filtre et
+  l’axe « motif d’exonération ». La spécialité du prescripteur des IJ n’est plus
+  lisible dans l’interface tant que la section reste débranchée.
+
 ## Retour au nom DAMIR Studio (02/12/2026)
 
 - **Fait, à la demande de l'utilisateur** : l'outil reprend son nom d'origine,

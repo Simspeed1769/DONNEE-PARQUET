@@ -1368,8 +1368,8 @@ reconstitués.
 ### 10.5 bis Arrêts de travail — `pages/ArretsPage.tsx` + `arrets/model.ts`
 
 Séries « Indemnités journalières » d’ameli, 2009-2024 (entrées le 24/11/2026).
-Trois sections : *Panorama*, *Comparer*, et *Motifs et prescripteurs* quand le
-cube DAMIR des arrêts est sur le poste. Dans le Panorama, une requête par
+Deux sections : *Panorama* et *Comparer*. La troisième, *Motifs et
+prescripteurs*, est débranchée depuis le 03/12/2026 (voir plus bas). Dans le Panorama, une requête par
 risque et population rapporte toutes les lectures ; mesure, année et lecture se
 changent sans repasser par le serveur. Les IJ de DAMIR restent en place.
 
@@ -1392,6 +1392,13 @@ axes n’étant jamais croisés à la source. Chaque série peut porter son risq
 son sexe là où il est publié. Une combinaison non publiée n’est pas devinée :
 l’écran la nomme. La maladie et le temps partiel thérapeutique ne s’empilent
 jamais, la première contenant le second.
+
+> **Débranché le 03/12/2026**, à la demande de l’utilisateur : plus d’onglet,
+> code et route serveur conservés. Rouvrir : `MOTIFS_ON = true` dans
+> `pages/ArretsPage.tsx`. Un ancien lien `section=motifs` ouvre le Panorama.
+> Équivalent partiel : l’écran DAMIR, grand poste « Indemnités Journalières »,
+> filtre et compare par motif d’exonération ; la spécialité du prescripteur des
+> IJ n’a pas d’autre porte.
 
 **Motifs et prescripteurs** (`arrets/MotifsSection.tsx`, `arrets/motifs.ts`,
 `backend/app/arrets_damir.py`) : les IJ dans Open DAMIR, depuis

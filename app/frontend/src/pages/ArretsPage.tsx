@@ -42,6 +42,10 @@ const SECTIONS: Array<{ key: Section; label: string; hint: string }> = [
   { key: "motifs", label: "Motifs et prescripteurs", hint: "Les IJ vues par DAMIR" },
 ];
 
+/** Section « Motifs et prescripteurs » débranchée le 03/12/2026, à la demande
+ *  de l'utilisateur : code conservé, remettre à true pour la rouvrir. */
+const MOTIFS_ON = false;
+
 /** L'axe à extraire suit la forme : le classement des départements n'est pas
  *  celui des régions. */
 const territoryAxis = (form: string) => (form === "rank_department" ? "departement" : "region");
@@ -98,13 +102,14 @@ export function ArretsPage({ routeVersion, onOpenMethodology, onOpenExtraction, 
   }, []);
 
   useEffect(() => {
+    if (!MOTIFS_ON) return;
     const controller = new AbortController();
     getIjMetadata(controller.signal)
       .then((next) => { if (next.available) setIjMetadata(next); })
       .catch(() => null);
     return () => controller.abort();
   }, []);
-  const sections = SECTIONS.filter((item) => item.key !== "motifs" || ijMetadata);
+  const sections = SECTIONS.filter((item) => item.key !== "motifs" || (MOTIFS_ON && ijMetadata));
   const activeSection = sections.some((item) => item.key === section) ? section : "panorama";
 
   const riskInfo = metadata?.risks.find((item) => item.key === risk);
