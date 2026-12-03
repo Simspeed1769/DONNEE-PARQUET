@@ -292,6 +292,9 @@ export type PopulationMetadata = {
    *  Mayotte n'y figure qu'à partir de 2014, les DROM qu'à partir de 1990. */
   regions: Array<{ code: string; label: string; depuis: number }>;
   ages: Array<{ code: string; label: string; decennal: number | null }>;
+  /** Les grandes tranches, sommes de tranches quinquennales (« 65 ans et plus »).
+   *  Absentes d'un serveur plus ancien. */
+  age_groups?: Array<{ code: string; label: string; ages: string[] }>;
   sexes: Array<{ code: string; label: string }>;
   dimensions: Array<{ key: string; label: string }>;
   measures: Array<{ key: string; label: string; kind: "quantity" | "percent" }>;

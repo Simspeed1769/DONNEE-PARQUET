@@ -41,6 +41,22 @@ ALL_AGES = "tsage"
 ALL_AGES_LABEL = "Tous âges"
 ALL_SEXES = "tous sexes"
 
+# Les grandes tranches, sommes de tranches quinquennales. Elles servent aux
+# questions de vieillissement — « la part des 65 ans et plus » — qu'aucune
+# tranche de cinq ans ne pose seule. Le code porte un « g » : il ne se confond
+# jamais avec un code de la source.
+_QUINQ = ("00-04", "05-09", "10-14", "15-19", "20-24", "25-29", "30-34", "35-39",
+          "40-44", "45-49", "50-54", "55-59", "60-64", "65-69", "70-74", "75-79",
+          "80-84", "85-89", "90-94", "95et+")
+AGE_GROUPS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "g00-19": ("Moins de 20 ans", _QUINQ[:4]),
+    "g20-59": ("20 à 59 ans", _QUINQ[4:12]),
+    "g20-64": ("20 à 64 ans", _QUINQ[4:13]),
+    "g60+": ("60 ans et plus", _QUINQ[12:]),
+    "g65+": ("65 ans et plus", _QUINQ[13:]),
+    "g75+": ("75 ans et plus", _QUINQ[15:]),
+}
+
 SEXES = {
     ALL_SEXES: "Tous sexes",
     "femmes": "Femmes",
@@ -134,6 +150,8 @@ def population_metadata(repo: PopulationRepository) -> dict[str, Any]:
             *[{"code": str(row["code"]), "label": str(row["label"]),
                "decennal": int(row["decennal"])} for row in ages],
         ],
+        "age_groups": [{"code": code, "label": label, "ages": list(ages)}
+                       for code, (label, ages) in AGE_GROUPS.items()],
         "sexes": [{"code": code, "label": label} for code, label in SEXES.items()],
         "dimensions": [{"key": key, "label": value[0]} for key, value in POPULATION_DIMENSIONS.items()],
         "measures": [{"key": key, "label": value[0], "kind": value[1]}
@@ -152,7 +170,11 @@ def _scope_clauses(region: str, age: str, sex: str) -> tuple[list[str], list[Any
     if region != FRANCE:
         clauses.append("region = ?")
         params.append(region)
-    if age != ALL_AGES:
+    if age in AGE_GROUPS:
+        ages = AGE_GROUPS[age][1]
+        clauses.append(f"age_quinquennal IN ({', '.join('?' for _ in ages)})")
+        params.extend(ages)
+    elif age != ALL_AGES:
         clauses.append("age_quinquennal = ?")
         params.append(age)
     if sex != ALL_SEXES:
@@ -177,7 +199,7 @@ def population_overview(repo: PopulationRepository,
     if payload.region != FRANCE and not any(
             item["code"] == payload.region for item in metadata["regions"]):
         raise ValueError("Le territoire sélectionné est inconnu.")
-    if payload.age != ALL_AGES and not any(
+    if payload.age != ALL_AGES and payload.age not in AGE_GROUPS and not any(
             item["code"] == payload.age for item in metadata["ages"]):
         raise ValueError("La tranche d’âge sélectionnée est inconnue.")
     if payload.sex not in SEXES:
@@ -289,8 +311,8 @@ def population_overview(repo: PopulationRepository,
 
     region_label = next((item["label"] for item in metadata["regions"]
                          if item["code"] == payload.region), payload.region)
-    age_label = next((item["label"] for item in metadata["ages"]
-                      if item["code"] == payload.age), payload.age)
+    age_label = AGE_GROUPS[payload.age][0] if payload.age in AGE_GROUPS else next(
+        (item["label"] for item in metadata["ages"] if item["code"] == payload.age), payload.age)
     lumped_cells = any(row["lumped"] for row in age_sex)
 
     return {
@@ -387,7 +409,7 @@ def _validate_extraction(repo: PopulationRepository, payload: PopulationExtracti
     if payload.region not in {"__all__", FRANCE} and payload.region not in codes:
         raise ValueError("Le territoire sélectionné est inconnu.")
     ages = {item["code"] for item in metadata["ages"]}
-    if payload.age not in {"__all__", ALL_AGES} and payload.age not in ages:
+    if payload.age not in {"__all__", ALL_AGES} and payload.age not in ages and payload.age not in AGE_GROUPS:
         raise ValueError("La tranche d’âge sélectionnée est inconnue.")
     if payload.sex not in {"__all__", *SEXES}:
         raise ValueError("Le sexe sélectionné est inconnu.")
@@ -405,8 +427,9 @@ def _extraction_query(payload: PopulationExtractionRequest, *, include_count: bo
         clauses.append("region = ?")
         params.append(payload.region)
     if payload.age not in {"__all__", ALL_AGES}:
-        clauses.append("age_quinquennal = ?")
-        params.append(payload.age)
+        age_clauses, age_params = _scope_clauses(FRANCE, payload.age, ALL_SEXES)
+        clauses.extend(age_clauses)
+        params.extend(age_params)
     if payload.sex != "__all__" and payload.sex != ALL_SEXES:
         clauses.append("sexe = ?")
         params.append(SEX_VALUES[payload.sex])

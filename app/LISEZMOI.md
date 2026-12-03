@@ -1330,8 +1330,27 @@ Source : estimations de population Insee par région, sexe et âge quinquennal,
 1975 → 2026. **Cinquième base consultable, et dénominateur de référence des
 mesures par habitant des autres bases.**
 
-**Pas de section Comparer** — elle n'aurait rien apporté sur une base à une
-seule mesure de fond. Quatre lectures : Évolution, Territoire, Âge, Sexe.
+**Deux sections : Panorama et Comparer** (Comparer depuis le 03/12/2026). Le
+Panorama a quatre lectures : Évolution, Territoire, Âge, Sexe. L'Évolution n'y
+trace qu'une courbe ; la question du vieillissement (« où la part des 65 ans et
+plus monte-t-elle le plus vite ? ») en demande plusieurs.
+
+**Comparer** (`population/CompareSection.tsx`, `population/compare.ts`) : on
+choisit *selon quoi* les séries diffèrent — territoire, âge ou sexe —, puis
+jusqu'à 8 séries, chacune un périmètre région × âge × sexe (réglable série par
+série). Effectif ou part du territoire ; les vues du gabarit commun (Base 100,
+Variation, Écarts…). Chaque série est une lecture de `POST /overview` : aucune
+route nouvelle. Les formes qui additionnent ne sont offertes que si les séries
+ne se recouvrent pas (« France entière » contient chaque région, « 60 ans et
+plus » contient « 65-69 ans »). Avertissements visibles sous le graphique :
+périmètres propres, période ramenée quand une série commence plus tard
+(Mayotte, DROM), rupture de champ de 1990 sur France entière.
+
+**Grandes tranches d'âge** (`AGE_GROUPS` dans `population.py`) : moins de 20
+ans, 20-59, 20-64, 60 ans et plus, 65 ans et plus, 75 ans et plus — sommes
+exactes de tranches quinquennales, codes préfixés « g ». Acceptées partout où
+l'âge se filtre : Panorama, Comparer, extraction. Testées dans
+`tests/test_population_groups.py`.
 
 Un effectif s'additionne : **toutes les formes cumulatives y sont licites**, ce
 qui n'était le cas d'aucune autre base sur sa mesure principale.

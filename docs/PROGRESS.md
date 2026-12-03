@@ -1,3 +1,18 @@
+## Population : section Comparer et grandes tranches d'âge (03/12/2026)
+
+- **Fait, à la demande de l'utilisateur** : l'écran Population passe à deux sections,
+  Panorama et Comparer, au format « Que comparez-vous ? ». On compare selon le
+  territoire, l'âge ou le sexe, en effectif ou en part du territoire, avec les vues
+  du gabarit commun (Base 100, Variation, Écarts…). Exemple type : la part des
+  65 ans et plus dans les régions depuis 2000.
+- **Grandes tranches d'âge** côté serveur (moins de 20 ans, 20-59, 20-64, 60+, 65+,
+  75+), sommes exactes de tranches quinquennales, utilisables aussi dans le
+  Panorama et l'extraction. 7 tests.
+- **Décisions** : aucune route nouvelle, chaque série relit `/overview` ; formes
+  cumulatives retirées dès que deux séries se recouvrent ; pas de « Reste du
+  périmètre » (option la plus simple) ; avertissements visibles pour la période
+  ramenée (Mayotte, DROM) et la rupture de 1990 sur France entière.
+
 ## Arrêts de travail : section « Motifs et prescripteurs » débranchée (03/12/2026)
 
 - **Fait, à la demande de l’utilisateur** (« enlève-le pour l’instant ») : l’onglet
