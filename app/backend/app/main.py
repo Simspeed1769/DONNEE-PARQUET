@@ -96,6 +96,7 @@ from .mortality import (
     mortality_overview,
 )
 from .simulate import SimulationRequest, simulate
+from .ccam import CcamOverviewRequest, ccam_metadata, ccam_overview
 from .population import (
     POPULATION_DIMENSIONS,
     POPULATION_MEASURES,
@@ -467,6 +468,22 @@ def csp_regions_geojson() -> FileResponse:
     if not CSP_GEOJSON_PATH.exists():
         raise HTTPException(status_code=404, detail="Le fond de carte régional n’est pas disponible.")
     return FileResponse(CSP_GEOJSON_PATH, media_type="application/geo+json")
+
+
+@app.get("/api/ccam/meta")
+def ccam_metadata_view() -> dict[str, Any]:
+    try:
+        return ccam_metadata(repository)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/ccam/overview")
+def ccam_overview_view(payload: CcamOverviewRequest) -> dict[str, Any]:
+    try:
+        return ccam_overview(repository, payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.get("/api/population/meta")

@@ -70,8 +70,8 @@ endroit (`FORMULAS` dans `explore.py`).
 | Interface | React 19.1 · TypeScript 5.9 · Vite 7.1 · ECharts 6.1 · CSS natif |
 | Explicitement absents | NumPy, SciPy, pandas, statsmodels · react-router, Redux/Zustand, Tailwind, MUI, axios, react-query, toute lib d'animation |
 
-**Neuf écrans en service** : DAMIR · Pathologies · CSP · Mortalité · Population ·
-Arrêts de travail · Simuler une réforme · Extraire · Données & méthode.
+**Dix écrans en service** : DAMIR · Pathologies · CSP · Mortalité · Population ·
+Arrêts de travail · Actes CCAM · Simuler une réforme · Extraire · Données & méthode.
 Croisements et Tableau sont **débranchés** depuis le 01/12/2026 (code et routes
 conservés, plus d'entrée dans la navigation).
 
@@ -186,6 +186,7 @@ Outil_DAMIR_V1/
 | `ranking.py` | 102 | le classement du Comparateur : toutes les lignes d'un niveau, et leur répartition par type d'établissement |
 | `csp.py` | 530 | base CSP (Insee, recensement) |
 | `population.py` | 455 | base Population (Insee) + dénominateur de référence |
+| `ccam.py` | 309 | base Actes CCAM (ATIH, Open CCAM) — optionnelle |
 | `pathologies.py` | 416 | base Cartographie (Cnam) |
 | `mortality.py` | 326 | base Mortalité (CépiDc) |
 | `glm.py` | 287 | modèle linéaire généralisé par IRLS, écrit à la main |
@@ -259,6 +260,8 @@ l'application** : `data/` est en lecture seule au runtime.
 | `csp/csp_core.parquet` | 12,7 Mo | **696 159** | 20, dont `effectif` (pondéré IPONDI), `population_reference` |
 | `population/population.parquet` | 93 Ko | **33 480** | 9, dont `age_90_plus_agrege` |
 | `arrets/arrets.parquet` | 282 Ko | **8 492** | 15 : `risque, population, axe, code, libelle, ordre, annee, est_total`, puis sept mesures publiées. Séries IJ d’ameli, entrées le 24/11/2026 |
+| `ccam/ccam.parquet` | 3,9 Mo | **293 038** | 10 : `annee, niveau, reg, code, phase, nb_sejsea, nb_actes, dms, nb_sej_0_nuit, nb_acte_ambu`. Open CCAM national et régional, 2021–2025, entré le 03/12/2026 (optionnel) |
+| `ccam/ccam_actes.parquet` | 231 Ko | **7 269** | 4 : `code, libelle, chapitre, sous_chapitre`, tirés de la CCAM V85 (Cnam) |
 | `mortalite/mortalite_core.parquet` | 19 Ko | **5 160** | 13, dont `is_detail`, `cause_order` |
 | `prs_nat_transco.csv` | 152 Ko | **1 630** | `prs_nat, libelle, grand_poste, poste, sous_poste` |
 | `pathologies/regions.geojson` | 1,1 Mo | — | fond de carte régional |
@@ -282,6 +285,7 @@ atteint au moins 1 % du maximum, ce qui donne en pratique 2015–2024.
 | **Mortalité** | INSERM–CépiDc | année × cause × 6 périmètres de population | **source nationale** : aucune région, aucune population de référence — donc jamais de taux de mortalité. Blocs sexe et âge publiés séparément : aucun croisement sexe × âge. |
 | **Arrêts de travail** | Assurance Maladie (ameli) | année × risque × **un seul axe** : durée, âge, région, département ou secteur | axes jamais croisés ; régime général hors indépendants ; ni ALD ni motif. Les personnes ne s’additionnent que par âge. La maladie contient déjà le temps partiel thérapeutique. |
 | **Population** | Insee | année × région × sexe × âge quinquennal | population au **1er janvier**, pas une moyenne annuelle. Métropole seule avant 1990, Mayotte à partir de 2014. Régions rétropolées sur les 13 actuelles depuis 1975. |
+| **Actes CCAM** | ATIH (PMSI MCO) | année × territoire ATIH × acte CCAM × phase | des **volumes d’actes, jamais des euros** ; hôpital public et privé, pas la ville. Effectifs < 11 masqués : la somme des régions est inférieure au national. Territoires regroupés (Antilles-Guyane, Réunion-Mayotte, PACA-Corse). Région de l’établissement, pas du patient. Séjours non additifs d’un acte à l’autre. |
 
 ### Le cube compact
 
@@ -306,6 +310,7 @@ l'écrit dans la console. Le dérivé ne prend jamais le pas sur sa source.
 | `build_csp_core.py` | 320 | `csp_core.parquet` consolidé |
 | `build_population.py` | 288 | `population.parquet` depuis le classeur Insee |
 | `build_arrets.py` | 260 | `arrets.parquet` depuis 22 classeurs ameli ; contrôle bloquant des totaux, d’un classeur à l’autre et des moyennes publiées |
+| `build_ccam.py` | 229 | `ccam.parquet` et `ccam_actes.parquet` depuis Open CCAM (ATIH) et la CCAM V85 en DBase (Cnam) ; lecteur DBF écrit à la main, sans dépendance ; manifeste des contrôles |
 | `build_mortality_core.py` | 85 | `mortalite_core.parquet` depuis le classeur CépiDc |
 | `rapport_qualite.py` | 191 | classeur de contrôle qualité (inconnus, négatifs, hors-transco) |
 | `calage_damir.py` | 129 | classeur de calage contre la statistique officielle Cnam |
@@ -655,6 +660,7 @@ seul le filtrage en Python est repayé.
 | CSP | `GET /meta` · `POST /overview` · **`POST /evolution`** · `POST /extraction/preview` · `.csv` · `.xlsx` · `GET /regions.geojson` |
 | Mortalité | `GET /meta` · `POST /overview` · `POST /extraction/preview` · `.csv` · `.xlsx` |
 | Population | `GET /meta` · `POST /overview` · `POST /extraction/preview` · `.csv` · `.xlsx` |
+| Actes CCAM | `GET /meta` · `POST /overview` (pas encore d’extraction) |
 | DAMIR | `POST /api/extraction/preview` · `POST /api/extraction.csv` · `POST /api/extraction.xlsx` |
 
 `GET /api/csp/regions.geojson` sert le fond de carte : il est consommé par la
@@ -1001,7 +1007,7 @@ quatre groupes.
 
 | Groupe | Entrées |
 |---|---|
-| **EXPLORER** | DAMIR · Pathologies · CSP · Mortalité · Population · Arrêts de travail |
+| **EXPLORER** | DAMIR · Pathologies · CSP · Mortalité · Population · Arrêts de travail · Actes CCAM |
 | **SIMULER** | Simuler une réforme |
 | **EXTRAIRE** | Extraire |
 
@@ -1425,6 +1431,43 @@ jamais, la première contenant le second.
 Dix lectures, tout s’y croise. Filtres propres à la section : le champ diffère
 de celui du Panorama. Contrôlé sur le vrai cube le 25/11/2026 : tous les codes
 ont un libellé, réponse en 0,7 s.
+
+### 10.5 ter Actes CCAM — `pages/CcamPage.tsx` + `ccam/model.ts` + `backend/app/ccam.py`
+
+Open CCAM (ATIH), 2021–2025, entré le 03/12/2026 : les actes techniques réalisés
+pendant les séjours MCO des hôpitaux publics **et** des cliniques privées.
+Libellés et chapitres de la CCAM V85 (Cnam). Des volumes, jamais des euros.
+La source impose de citer « source OpenCCAM, année xxxx, https://www.scansante.fr/ » :
+la ligne de source de l’écran et de l’image exportée la porte.
+
+**Un Panorama seul** pour l’instant ; ni Comparer ni export dans Extraire.
+Filtres : année, territoire, chapitre, sous-chapitre, acte (le menu des actes
+liste les 300 plus fréquents du périmètre). Un clic sur une barre ouvre ce
+qu’elle représente : chapitre, sous-chapitre, acte (qui bascule sur
+l’Évolution) ou territoire.
+
+| Lecture | Mesures | Formes | Conditions |
+|---|---|---|---|
+| Évolution | Actes · Ambulatoire · Séjours · Durée | Courbe · Barres | séjours et durée moyenne pour **un acte seul** |
+| Territoire | Actes · Pour 1 000 hab. · Ambulatoire | Classement · Barres | pas de carte : territoires ATIH regroupés |
+| Répartition | Actes · Ambulatoire | Classement · Barres · Camembert | par chapitre ou sous-chapitre ; camembert sur les actes et 8 parts au plus |
+| Actes | Actes · Ambulatoire · Évolution | Classement | 25 premiers ; part et évolution parmi les 100 plus fréquents |
+
+Règles tenues par le serveur et ses 8 tests (`tests/test_ccam.py`) :
+- le national se lit sur la table nationale, les territoires sur la table
+  régionale, **jamais l’un déduit de l’autre** (le masquage fait environ
+  140 000 actes d’écart par an) ;
+- les séjours et la durée moyenne ne sont même pas calculés au-delà d’un acte :
+  un séjour porte souvent plusieurs actes ;
+- le taux pour 1 000 habitants rapporte l’activité des établissements d’un
+  territoire à sa population moyenne (base Population, membres des
+  territoires regroupés sommés ; un membre manquant donne une absence, pas une
+  somme partielle). C’est une activité de soin, pas un recours de la population.
+
+La durée moyenne est publiée avec une précision qui varie (complète en
+2021-2022, au centième en 2023, au dixième depuis 2024) ; l’écran le dit.
+19 codes d’Open CCAM sont absents de la CCAM V85 : ils gardent leur code,
+rangés sous « Hors nomenclature en vigueur ».
 
 ### 10.6 Croisements — `pages/CorrelationsPage.tsx` + `correlations/GuidedPanel.tsx`
 

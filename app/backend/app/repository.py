@@ -79,6 +79,11 @@ MORTALITY_PATH = Path(MORTALITY_DATA_ENV).resolve() if MORTALITY_DATA_ENV else (
 ARRETS_PATH = Path(os.environ.get(
     "ARRETS_DATA_PATH", DATA_DIR / "arrets" / "arrets.parquet"
 )).resolve()
+# Produit par `tools/build_ccam.py` à partir d'Open CCAM (ATIH) et de la CCAM
+# (Cnam). Optionnel : sans lui, l'écran Actes CCAM n'est pas offert.
+CCAM_DIR = (DATA_DIR / "ccam").resolve()
+CCAM_PATH = Path(os.environ.get("CCAM_DATA_PATH", CCAM_DIR / "ccam.parquet")).resolve()
+CCAM_ACTES_PATH = CCAM_PATH.with_name("ccam_actes.parquet")
 # Le cube des arrêts de travail, fabriqué par `Cube/construire_cube.py` sur le
 # poste qui porte les fichiers bruts. Optionnel : sans lui, la section « Motifs
 # et prescripteurs » n'est pas offerte.
@@ -264,6 +269,14 @@ class DamirRepository:
         if self.has_population:
             self._connection.execute(
                 f"CREATE VIEW population AS SELECT * FROM read_parquet('{_duckdb_path(POPULATION_PATH)}')"
+            )
+        self.has_ccam = CCAM_PATH.exists() and CCAM_ACTES_PATH.exists()
+        if self.has_ccam:
+            self._connection.execute(
+                f"CREATE VIEW ccam AS SELECT * FROM read_parquet('{_duckdb_path(CCAM_PATH)}')"
+            )
+            self._connection.execute(
+                f"CREATE VIEW ccam_actes AS SELECT * FROM read_parquet('{_duckdb_path(CCAM_ACTES_PATH)}')"
             )
         self.has_arrets = ARRETS_PATH.exists()
         if self.has_arrets:

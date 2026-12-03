@@ -1,0 +1,62 @@
+{
+  "built_on": "2026-12-03",
+  "sources": {
+    "open_ccam": "ATIH, Open CCAM national et régional (data.gouv.fr)",
+    "nomenclature": "Cnam, CCAM V85 (CCAM_DBF_V8500.zip, data.gouv.fr)"
+  },
+  "rows": 293038,
+  "codes": 7269,
+  "codes_absents_nomenclature": [
+    "AHGA812",
+    "AHGB801",
+    "AHLA804",
+    "AJNF800",
+    "DZBF800",
+    "FERP858",
+    "HEFC800",
+    "HEFC801",
+    "HLFC801",
+    "JPNB837",
+    "JQCB805",
+    "JQGB810",
+    "JQGB825",
+    "JQGB877",
+    "JQLB827",
+    "JQLB835",
+    "JQLB851",
+    "MJPC800",
+    "NBMA811"
+  ],
+  "actes_par_annee": [
+    {
+      "annee": 2021,
+      "national": 78703873,
+      "somme_regions": 78560034,
+      "ecart_masquage": 143839
+    },
+    {
+      "annee": 2022,
+      "national": 77047409,
+      "somme_regions": 76907352,
+      "ecart_masquage": 140057
+    },
+    {
+      "annee": 2023,
+      "national": 78090415,
+      "somme_regions": 77945502,
+      "ecart_masquage": 144913
+    },
+    {
+      "annee": 2024,
+      "national": 79923530,
+      "somme_regions": 79783142,
+      "ecart_masquage": 140388
+    },
+    {
+      "annee": 2025,
+      "national": 80983844,
+      "somme_regions": 80841134,
+      "ecart_masquage": 142710
+    }
+  ]
+}

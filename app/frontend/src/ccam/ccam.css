@@ -1,0 +1,8 @@
+/* Actes CCAM. Les libellés de la CCAM dépassent souvent deux cents
+   caractères : le menu des actes garde une largeur de lecture, le libellé
+   entier reste dans la liste déroulante et dans le titre du graphique. */
+.ccam-act-filter select {
+  width: 100%;
+  max-width: 30rem;
+  text-overflow: ellipsis;
+}

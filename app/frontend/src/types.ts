@@ -1,4 +1,4 @@
-export type PageKey = "damir" | "pathologies" | "csp" | "mortality" | "population" | "arrets" | "simulate" | "extraction" | "methodology";
+export type PageKey = "damir" | "pathologies" | "csp" | "mortality" | "population" | "arrets" | "ccam" | "simulate" | "extraction" | "methodology";
 export type MetricKind = "money" | "quantity" | "percent" | "index" | "raw";
 
 export type Region = { code: number; label: string };
@@ -337,6 +337,36 @@ export type PopulationExtractionRequest = {
   dimensions: string[];
   measures: string[];
   limit: number;
+};
+
+/** Les actes CCAM à l'hôpital : Open CCAM (ATIH), libellés CCAM V85 (Cnam). */
+export type CcamMetadata = {
+  available: boolean;
+  years: number[];
+  default_year: number;
+  regions: Array<{ code: string; label: string }>;
+  /** Classés par volume de la dernière année, comme leurs sous-chapitres. */
+  chapters: Array<{ label: string; actes: number; subchapters: Array<{ label: string; actes: number | null }> }>;
+  source: string;
+  scope: string;
+  limitations: string[];
+  has_population: boolean;
+};
+
+export type CcamOverview = {
+  context: {
+    year: number; region: string; region_label: string;
+    chapter: string; subchapter: string; code: string;
+    /** `act` : un acte seul, le seul périmètre où séjours et durée moyenne existent. */
+    kind: "all" | "chapter" | "subchapter" | "act";
+    subject: string;
+  };
+  kpis: Array<{ key: string; label: string; value: number | null; kind: string; detail: string }>;
+  annual: Array<{ year: number; actes: number | null; ambu_share: number | null; sejours: number | null; dms: number | null }>;
+  territories: Array<{ code: string; label: string; actes: number | null; per_1000: number | null; ambu_share: number | null }>;
+  breakdown: Array<{ label: string; actes: number | null; ambu_share: number | null }>;
+  acts: Array<{ code: string; label: string; actes: number | null; first: number | null; change: number | null; ambu_share: number | null }>;
+  quality: { source: string; scope: string; limitations: string[]; population: boolean };
 };
 
 export type MortalityMetadata = {

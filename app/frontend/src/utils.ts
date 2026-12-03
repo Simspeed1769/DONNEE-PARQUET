@@ -60,6 +60,11 @@ export function formatValue(value: number | null | undefined, kind: MetricKind |
     return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(value);
   }
   if (kind === "money") return `${prefix}${compact(value, "€")}`;
+  // Un taux ou une durée se lit en clair : « 1 190 actes pour 1 000 habitants »,
+  // pas « 1,19 k ». Une décimale sous la centaine, aucune au-delà.
+  if (kind === "rate") {
+    return `${prefix}${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: Math.abs(value) >= 100 ? 0 : 1 }).format(value)}`;
+  }
   return `${prefix}${compact(value, "")}`;
 }
 

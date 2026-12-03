@@ -1,3 +1,24 @@
+## Actes CCAM : sixième base, Panorama (03/12/2026)
+
+- **Fait, à la demande de l'utilisateur** (« ajoute la base CCAM ») : Open CCAM
+  (ATIH, PMSI MCO, 2021–2025, national et régional) avec les libellés et chapitres
+  de la CCAM V85 (Cnam), téléchargés avec son accord. Nouvel écran « Actes CCAM »
+  dans EXPLORER : Évolution, Territoire (dont un taux pour 1 000 habitants),
+  Répartition par chapitre ou sous-chapitre, classement des Actes ; descente
+  chapitre → sous-chapitre → acte par les filtres ou d'un clic sur une barre.
+- **Données** : `tools/build_ccam.py` (lecteur DBF sans dépendance) produit
+  `data/ccam/ccam.parquet` (293 038 lignes, 7 269 codes) et
+  `ccam_actes.parquet` ; les sources brutes restent hors git
+  (`data/ccam/source/`). Deux routes, `/api/ccam/meta` et `/api/ccam/overview` ;
+  8 tests.
+- **Décisions** : national et régions lus chacun sur sa table, jamais déduits l'un
+  de l'autre (masquage < 11) ; séjours et durée moyenne pour un acte seul ; pas de
+  carte (territoires ATIH regroupés) ; mention « source OpenCCAM, année, scansante »
+  dans la ligne de source. Nouveau format de valeur `rate` (taux et durées écrits
+  en clair, « 1 190 » plutôt que « 1,19 k »).
+- **Pas fait, pour une phase suivante** : section Comparer, export dans Extraire,
+  rapprochement avec DAMIR.
+
 ## Population : section Comparer et grandes tranches d'âge (03/12/2026)
 
 - **Fait, à la demande de l'utilisateur** : l'écran Population passe à deux sections,

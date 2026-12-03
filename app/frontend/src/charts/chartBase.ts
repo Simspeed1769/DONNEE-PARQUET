@@ -147,7 +147,7 @@ export function tooltipCommon(tokens: ChartTokens) {
 
 export function scaleOf(input: ChartInput) {
   const flat = input.series.flatMap((series) => series.values.filter((value): value is number => value !== null));
-  if (input.kind === "percent" || input.kind === "index") return { divisor: 1, label: input.unitLabel };
+  if (input.kind === "percent" || input.kind === "index" || input.kind === "rate") return { divisor: 1, label: input.unitLabel };
   const scale = scaleFor(flat, input.kind);
   if (input.unitLabel.includes("/")) return { divisor: scale.divisor, label: `${scale.label}/unité` };
   // « M unités » ne dit pas ce qu'on compte. L'appelant sait de quoi il s'agit

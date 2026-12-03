@@ -17,6 +17,8 @@ import type {
   MortalityMetadata,
   MortalityOverview,
   PopulationExtractionRequest,
+  CcamMetadata,
+  CcamOverview,
   PopulationMetadata,
   PopulationOverview,
 } from "./types";
@@ -321,6 +323,17 @@ export function getCspEvolution(
   signal?: AbortSignal,
 ): Promise<CspEvolution> {
   return post<CspEvolution>("/api/csp/evolution", payload, signal);
+}
+
+export function getCcamMetadata(signal?: AbortSignal): Promise<CcamMetadata> {
+  return request<CcamMetadata>("/api/ccam/meta", signal);
+}
+
+export function getCcamOverview(
+  payload: { year: number; region: string; chapter: string; subchapter: string; code: string },
+  signal?: AbortSignal,
+): Promise<CcamOverview> {
+  return post<CcamOverview>("/api/ccam/overview", payload, signal);
 }
 
 export function getPopulationMetadata(signal?: AbortSignal): Promise<PopulationMetadata> {

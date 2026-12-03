@@ -83,3 +83,6 @@ data/cube_damir_ancien.parquet
 # Export OneNote des mails de cadrage (chantiers DAMIR) : correspondance
 # interne, à garder sur le poste dans `docs/sources/`, jamais au dépôt.
 *.one
+
+# Sources brutes Open CCAM et nomenclature CCAM : retéléchargeables, lourdes.
+data/ccam/source/
