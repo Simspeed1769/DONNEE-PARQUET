@@ -2,13 +2,18 @@
  *  licites, ses réserves.
  *
  *  **Quatre lectures.** Évolution (2021 à la dernière année), Territoire (les
- *  territoires de l'ATIH, en classement), Répartition (par chapitre ou par
+ *  territoires de l'ATIH, en carte ou en classement), Répartition (par chapitre ou par
  *  sous-chapitre, quand le périmètre en contient plusieurs) et Actes (les
  *  actes du périmètre, du plus fréquent au moins fréquent).
  *
+ *  **La carte dit les regroupements de l'ATIH.** La Corse est comptée avec
+ *  PACA : les deux régions portent la même valeur, et l'infobulle le dit. Les
+ *  territoires d'outre-mer, regroupés deux à deux, sont hors du cadrage
+ *  métropolitain : le classement les porte.
+ *
  *  **Ce que le modèle refuse d'offrir.**
- *  - Pas de carte : l'ATIH regroupe la Corse avec PACA et les DROM deux à deux,
- *    le fond des 13 régions mentirait sur trois territoires.
+ *  - Une barre « Autres » dans la Répartition : le classement trie par valeur,
+ *    elle s'y glisserait en tête. Les premiers seulement, et « Afficher plus ».
  *  - Les séjours et la durée moyenne n'existent que pour un acte seul : un même
  *    séjour porte souvent plusieurs actes, les sommer compterait deux fois.
  *  - Le camembert n'est offert que sur des actes comptés (une part ou une
@@ -16,6 +21,7 @@
  */
 
 import { buildOption, type ChartForm, type ChartSeries } from "../charts/buildOption";
+import { mapOption } from "../charts/mapOption";
 import { resolveForm, type FormOption, type Reading } from "../charts/reading";
 import type { ChartTokens } from "../charts/tokens";
 import { formatValue } from "../utils";
@@ -35,21 +41,65 @@ type MeasureSpec = { key: CcamMeasure; label: string; short: string; kind: strin
 
 const MEASURES: Record<CcamMeasure, MeasureSpec> = {
   actes: { key: "actes", label: "Actes réalisés", short: "Actes", kind: "quantity", unit: "actes" },
-  ambu: { key: "ambu", label: "Part des actes en ambulatoire", short: "Ambulatoire", kind: "percent", unit: "% des actes" },
+  ambu: { key: "ambu", label: "Part des actes en ambulatoire", short: "Part ambulatoire", kind: "percent", unit: "% des actes" },
   sejours: { key: "sejours", label: "Séjours et séances avec l’acte", short: "Séjours", kind: "quantity", unit: "séjours" },
   dms: { key: "dms", label: "Durée moyenne des séjours avec l’acte", short: "Durée", kind: "rate", unit: "nuitées" },
   per_1000: { key: "per_1000", label: "Actes pour 1 000 habitants", short: "Pour 1 000 hab.", kind: "rate", unit: "actes pour 1 000 hab." },
   change: { key: "change", label: "Évolution du volume", short: "Évolution", kind: "percent", unit: "%" },
 };
 
+/** Ce que veulent dire les mesures, derrière l'icône « ? ». */
+export const CCAM_HINTS: Partial<Record<string, string>> = {
+  actes: "Un acte est un geste médical codé dans la CCAM : une coloscopie, une pose de prothèse de hanche… Chaque réalisation compte une fois, même s’il y en a plusieurs pendant le même séjour.",
+  ambu: "Part des actes réalisés sans nuit à l’hôpital : le patient entre et sort le même jour (séjours de 0 nuit et séances). Exemple : 70 coloscopies sur 100 faites dans la journée, c’est 70 %.",
+  change: "Variation du nombre d’actes par rapport à l’année précédente, sur le même périmètre.",
+  dms: "Nombre moyen de nuits passées à l’hôpital lors des séjours où l’acte a été réalisé.",
+};
+
+/** Les chapitres de la CCAM dits en langage courant. Le libellé officiel reste
+ *  le premier : c'est lui qu'on retrouve dans la nomenclature. */
+const CHAPTER_PLAIN: Record<string, string> = {
+  "Système nerveux central, périphérique et autonome": "cerveau, moelle épinière, nerfs",
+  "Oeil et annexes": "œil, paupières, voies lacrymales",
+  "Oreille": "oreille et audition",
+  "Appareil respiratoire": "nez, gorge, poumons, respiration assistée",
+  "Appareil circulatoire": "cœur et vaisseaux",
+  "Système immunitaire et système hématopoïétique": "sang, ganglions, rate",
+  "Appareil digestif": "bouche, estomac, intestins, foie",
+  "Appareil urinaire et génital": "reins, vessie, organes génitaux",
+  "Actes concernant la procréation, la grossesse et le nouveau-né": "grossesse, accouchement, nouveau-né",
+  "Glandes endocrines et métabolisme": "thyroïde et autres glandes hormonales",
+  "Appareil ostéoarticulaire et musculaire de la tête": "os et muscles de la tête et du visage",
+  "Appareil ostéoarticulaire et musculaire du cou et du tronc": "colonne, thorax, bassin",
+  "Appareil ostéoarticulaire et musculaire du membre supérieur": "épaule, bras, main",
+  "Appareil ostéoarticulaire et musculaire du membre inférieur": "hanche, genou, pied",
+  "Appareil ostéoarticulaire et musculaire, sans précision topographique": "os et muscles, sans localisation",
+  "Système tégumentaire - glande mammaire": "peau et sein",
+  "Actes sans précision topographique": "radiothérapie, analyses de tissus…",
+  "Anesthésies complémentaires et gestes complémentaires": "gestes ajoutés à un acte principal",
+  "Adaptations pour la CCAM transitoire": "forfaits et suppléments",
+  "Hors nomenclature en vigueur": "codes supprimés depuis",
+};
+
+/** « Appareil circulatoire — cœur et vaisseaux ». */
+export function chapterLabel(label: string): string {
+  const plain = CHAPTER_PLAIN[label];
+  return plain ? `${label} — ${plain}` : label;
+}
+
 const CHART_HEIGHT = 430;
+const MAP_HEIGHT = 520;
+/** La Répartition montre les premiers, puis s'étend à la demande. */
+export const BREAKDOWN_STEP = 10;
+/** Le territoire ATIH « PACA et Corse » couvre deux régions du fond de carte. */
+const MAP_GROUPS: Record<string, string[]> = { "93": ["93", "94"] };
 /** Le classement des actes : assez pour voir la tête de la distribution, pas
  *  au point d'en faire une liste. Le tableau, lui, porte tout le périmètre. */
 const TOP_ACTS = 25;
 
 const TERRITORY_NOTE = "Les territoires sont ceux de l’établissement qui a réalisé l’acte, pas du domicile du patient : un territoire qui soigne des patients venus d’ailleurs paraît plus actif.";
 const RATE_NOTE = "Taux pour 1 000 habitants : actes réalisés dans les établissements du territoire, rapportés à sa population moyenne de l’année (Insee). C’est une activité de soin, pas un recours de la population.";
-const NO_MAP_NOTE = "Pas de carte : les territoires regroupés par l’ATIH ne se superposent pas aux 13 régions.";
+const MAP_NOTE = "Sur la carte, la Corse porte la valeur de PACA : l’ATIH compte les deux ensemble. Antilles-Guyane et La Réunion-Mayotte sont hors du cadrage métropolitain ; le classement les porte.";
 const DMS_NOTE = "Durée moyenne en nuitées des séjours où l’acte a été réalisé ; une séance compte zéro nuit. L’ATIH la publie arrondie au centième en 2023 et au dixième depuis 2024 : un acte presque toujours ambulatoire peut y valoir 0.";
 
 /** Les mesures qu'une lecture peut porter, sur ce périmètre. */
@@ -83,10 +133,17 @@ export type CcamInput = {
   firstYear: number;
   tokens: ChartTokens;
   forms: Partial<Record<CcamReadingKey, string>>;
+  /** Le fond de carte est-il chargé ? Sans lui, la carte dit pourquoi elle manque. */
+  mapReady: boolean;
+  mapError: string | null;
+  /** Le territoire choisi, cerné sur la carte. */
+  region: string;
+  /** Combien de lignes la Répartition montre. */
+  breakdownShown: number;
 };
 
 export function buildCcamReadings(input: CcamInput): Reading[] {
-  const { overview, measure, firstYear, tokens, forms } = input;
+  const { overview, measure, firstYear, tokens, forms, mapReady, mapError, region, breakdownShown } = input;
   const context = overview?.context;
   const scope = context ? `${context.subject} · ${context.region_label} · ${context.year}` : "";
   const base = overview?.quality.limitations ?? [];
@@ -166,10 +223,37 @@ export function buildCcamReadings(input: CcamInput): Reading[] {
     .map((row) => ({ label: row.label, value: territoryValue(row) }))
     .filter((row) => row.value !== null)
     .sort((left, right) => (right.value ?? 0) - (left.value ?? 0));
-  const territoryForms: FormOption[] = [{ key: "rank", label: "Classement" }, { key: "bar", label: "Barres" }];
-  const territory = categorical("territory", "Territoire", `${territorySpec.label} par territoire · ${context?.year ?? ""}`,
-    "Territoire", territorySpec, territoryRows, territoryForms, resolveForm(territoryForms, forms.territory),
-    [TERRITORY_NOTE, NO_MAP_NOTE, ...(territorySpec.key === "per_1000" ? [RATE_NOTE] : [])]);
+  // Les barres verticales ne laissaient lire qu'un nom de territoire sur
+  // trois : la carte et le classement les remplacent.
+  const territoryForms: FormOption[] = [{ key: "map", label: "Carte" }, { key: "rank", label: "Classement" }];
+  const territoryForm = resolveForm(territoryForms, forms.territory);
+  const territoryTitle = `${territorySpec.label} par territoire · ${context?.year ?? ""}`;
+  const territoryNotes = [TERRITORY_NOTE, ...(territorySpec.key === "per_1000" ? [RATE_NOTE] : [])];
+  const territory = categorical("territory", "Territoire", territoryTitle,
+    "Territoire", territorySpec, territoryRows, territoryForms, territoryForm === "map" ? "rank" : territoryForm,
+    territoryNotes);
+  if (territoryForm === "map") {
+    const drawn = (overview?.territories ?? []).flatMap((row) => {
+      const value = territoryValue(row);
+      if (value === null || Number(row.code) < 11) return [];
+      return (MAP_GROUPS[row.code] ?? [row.code]).map((code) => ({ code, label: row.label, value }));
+    });
+    territory.form = "map";
+    territory.caveats = [...base, ...territoryNotes, MAP_NOTE];
+    territory.option = mapReady && drawn.length
+      ? mapOption({ rows: drawn, highlighted: null, kind: territorySpec.kind, tokens })
+      : null;
+    // Le territoire choisi est cerné, PACA et Corse ensemble.
+    const series = (territory.option as any)?.series?.[0];
+    if (series && region) {
+      const chosen = MAP_GROUPS[region] ?? [region];
+      series.data = series.data.map((item: any) => (chosen.includes(item.name)
+        ? { ...item, itemStyle: { borderColor: tokens.ink, borderWidth: 2.5 } } : item));
+    }
+    territory.height = MAP_HEIGHT;
+    territory.empty = drawn.length ? (mapReady ? null : mapError ?? "Chargement du fond de carte…")
+      : "Aucune donnée publiée sur ce périmètre.";
+  }
 
   /* — Répartition — */
   const breakdownSpec = resolveMeasure("breakdown", overview, measure);
@@ -183,10 +267,21 @@ export function buildCcamReadings(input: CcamInput): Reading[] {
     { key: "bar", label: "Barres" },
     ...(breakdownSpec.key === "actes" && breakdownRows.length <= 8 ? [{ key: "pie", label: "Camembert" }] : []),
   ];
+  const breakdownForm = resolveForm(breakdownForms, forms.breakdown);
+  // Les premiers seulement, puis « Afficher plus » ; le camembert, offert sur
+  // huit parts au plus, les montre toutes. Le tableau porte toujours tout.
+  const breakdownCut = breakdownForm === "pie" ? breakdownRows : breakdownRows.slice(0, breakdownShown);
+  const groupNoun = byChapter ? "chapitres" : "sous-chapitres";
   const breakdown = categorical("breakdown", "Répartition",
     `${breakdownSpec.label} par ${byChapter ? "chapitre" : "sous-chapitre"} · ${context?.year ?? ""}`,
-    byChapter ? "Chapitre de la CCAM" : "Sous-chapitre", breakdownSpec, breakdownRows, breakdownForms,
-    resolveForm(breakdownForms, forms.breakdown));
+    byChapter ? "Chapitre de la CCAM" : "Sous-chapitre", breakdownSpec, breakdownCut, breakdownForms,
+    breakdownForm,
+    breakdownCut.length < breakdownRows.length
+      ? [`Les ${breakdownCut.length} premiers ${groupNoun} sur ${breakdownRows.length} ; le tableau les porte tous.`] : [],
+    {
+      columns: [byChapter ? "Chapitre de la CCAM" : "Sous-chapitre", breakdownSpec.label],
+      rows: breakdownRows.map((row) => [row.label, formatValue(row.value, breakdownSpec.kind)]),
+    });
   if (!breakdownRows.length && overview) {
     breakdown.empty = context?.kind === "act"
       ? "Un acte seul ne se répartit pas : choisissez un chapitre ou « Tous les chapitres »."
@@ -216,7 +311,7 @@ export function buildCcamReadings(input: CcamInput): Reading[] {
     [{ key: "rank", label: "Classement" }], "rank",
     actsSpec.key === "change" ? [`Variation entre ${firstYear} et ${context?.year ?? ""} ; un acte créé ou recodé entre-temps n’a pas de point de départ.`] : [],
     {
-      columns: ["Code", "Acte", `Actes ${context?.year ?? ""}`, `Actes ${firstYear}`, "Évolution", "Ambulatoire"],
+      columns: ["Code", "Acte", `Actes ${context?.year ?? ""}`, `Actes ${firstYear}`, "Évolution", "Part ambulatoire"],
       rows: allActs.map((row) => [
         row.code, row.label, formatValue(row.actes, "quantity"), formatValue(row.first, "quantity"),
         formatValue(row.change, "percent", true), formatValue(row.ambu_share, "percent"),

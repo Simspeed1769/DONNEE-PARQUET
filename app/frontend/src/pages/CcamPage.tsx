@@ -17,17 +17,23 @@ import { getCcamMetadata, getCcamOverview } from "../api";
 import { ChartShell } from "../components/ChartShell";
 import { PageHero } from "../components/PageHero";
 import type { KpiItem } from "../components/ChartShell";
+import { InfoHint } from "../components/InfoHint";
 import { useChartTokens } from "../charts/tokens";
+import { useFrenchMap } from "../charts/frenchMap";
 import { paletteParams, readPalette } from "../charts/palette";
 import { formatKpi } from "../utils";
 import {
-  CCAM_READINGS, actLabel, buildCcamReadings, ccamMeasures,
+  BREAKDOWN_STEP, CCAM_HINTS, CCAM_READINGS, actLabel, buildCcamReadings, ccamMeasures, chapterLabel,
   type CcamMeasure, type CcamReadingKey,
 } from "../ccam/model";
+import { CcamSearch, type CcamPick } from "../ccam/CcamSearch";
 import type { CcamMetadata, CcamOverview } from "../types";
 import "../ccam/ccam.css";
 
 const FRANCE = "00";
+/** Sépare chapitre et sous-chapitre dans la valeur d'une option du menu
+ *  « tous les sous-chapitres » : un caractère qu'aucun libellé ne porte. */
+const SUBCHAPTER_SEPARATOR = "\u001f";
 
 type Props = {
   routeVersion: number;
@@ -46,7 +52,9 @@ function formatHighlight(kpi: CcamOverview["kpis"][number]): string {
 export function CcamPage({ routeVersion, onOpenMethodology }: Props) {
   const params = useMemo(() => new URLSearchParams(window.location.search), [routeVersion]);
   const tokens = useChartTokens();
+  const { ready: mapReady, error: mapError } = useFrenchMap();
   const [chart, setChart] = useState<ECharts | null>(null);
+  const [breakdownShown, setBreakdownShown] = useState(BREAKDOWN_STEP);
 
   const [metadata, setMetadata] = useState<CcamMetadata | null>(null);
   const [overview, setOverview] = useState<CcamOverview | null>(null);
@@ -119,7 +127,11 @@ export function CcamPage({ routeVersion, onOpenMethodology }: Props) {
   }, [year, region, chapter, subchapter, code, measure, reading, forms]);
 
   const firstYear = metadata?.years[0] ?? 0;
-  const readingInput = useMemo(() => ({ overview, measure, firstYear, forms }), [overview, measure, firstYear, forms]);
+  const readingInput = useMemo(
+    () => ({ overview, measure, firstYear, forms, mapReady, mapError, region, breakdownShown }),
+    [overview, measure, firstYear, forms, mapReady, mapError, region, breakdownShown]);
+  // Un autre périmètre repart des premiers.
+  useEffect(() => { setBreakdownShown(BREAKDOWN_STEP); }, [chapter, subchapter, region, year]);
   const readings = useMemo(() => buildCcamReadings({ ...readingInput, tokens }), [readingInput, tokens]);
   const current = readings.find((item) => item.key === reading) ?? readings[0];
   const offeredMeasures = ccamMeasures(reading, overview);
@@ -129,6 +141,13 @@ export function CcamPage({ routeVersion, onOpenMethodology }: Props) {
    *  d'en dessous. */
   const chooseChapter = (next: string) => { setChapter(next); setSubchapter(""); setCode(""); };
   const chooseSubchapter = (next: string) => { setSubchapter(next); setCode(""); };
+  /** Un résultat de recherche pose tous les niveaux d'un coup. */
+  const choosePick = (pick: CcamPick) => {
+    setChapter(pick.chapter);
+    setSubchapter(pick.kind === "chapter" ? "" : pick.subchapter);
+    setCode(pick.kind === "act" ? pick.code : "");
+    if (pick.kind === "act") setReading("evolution");
+  };
 
   // Un clic sur une barre ouvre ce qu'elle représente.
   useEffect(() => {
@@ -145,7 +164,10 @@ export function CcamPage({ routeVersion, onOpenMethodology }: Props) {
         if (overview.context.kind === "all") chooseChapter(name);
         else if (overview.context.kind === "chapter") chooseSubchapter(name);
       } else if (reading === "territory") {
-        const territory = overview.territories.find((item) => item.label === name);
+        // Le classement nomme le territoire ; la carte donne le code de la
+        // région, et la Corse ouvre le territoire « PACA et Corse ».
+        const code = name === "94" ? "93" : name;
+        const territory = overview.territories.find((item) => item.label === name || item.code === code);
         if (territory) setRegion(territory.code === region ? FRANCE : territory.code);
       }
     };
@@ -166,7 +188,8 @@ export function CcamPage({ routeVersion, onOpenMethodology }: Props) {
 
   const chapterEntry = metadata.chapters.find((item) => item.label === chapter);
   const kpiItems: KpiItem[] = (overview?.kpis ?? []).map((kpi) => ({
-    key: kpi.key, label: kpi.label, value: formatHighlight(kpi), detail: kpi.detail,
+    key: kpi.key, label: kpi.key === "ambu" ? "Part ambulatoire" : kpi.label,
+    value: formatHighlight(kpi), detail: kpi.detail, hint: CCAM_HINTS[kpi.key],
   }));
   const subject = overview?.context.subject ?? "";
   const scope = overview ? `${subject} · ${overview.context.region_label} · ${year}` : "";
@@ -179,12 +202,33 @@ export function CcamPage({ routeVersion, onOpenMethodology }: Props) {
   const selectedAct = code && !actOptions.some((item) => item.code === code)
     ? [{ code, label: subject.replace(/^\S+ · /, "") }] : [];
 
+  const measureHint = CCAM_HINTS[shownMeasure.key];
   const measureControl = offeredMeasures.length > 1 ? (
-    <div className="pathology-toggle" aria-label="Mesure">
-      {offeredMeasures.map((item) => (
-        <button key={item.key} type="button" className={shownMeasure.key === item.key ? "active" : ""}
-          onClick={() => setMeasure(item.key)}>{item.short}</button>
-      ))}
+    <div className="ccam-measure">
+      <div className="pathology-toggle" aria-label="Mesure">
+        {offeredMeasures.map((item) => (
+          <button key={item.key} type="button" className={shownMeasure.key === item.key ? "active" : ""}
+            onClick={() => setMeasure(item.key)}>{item.short}</button>
+        ))}
+      </div>
+      {measureHint ? <InfoHint label={shownMeasure.label}>{measureHint}</InfoHint> : null}
+    </div>
+  ) : null;
+
+  // « Afficher plus » : seulement sous un classement ou des barres coupés.
+  const breakdownTotal = overview?.breakdown.length ?? 0;
+  const moreControl = reading === "breakdown" && current?.form !== "pie" && breakdownTotal > BREAKDOWN_STEP ? (
+    <div className="ccam-more">
+      {breakdownShown < breakdownTotal ? (
+        <>
+          <button type="button" onClick={() => setBreakdownShown((value) => value + BREAKDOWN_STEP)}>
+            Afficher plus ({Math.min(BREAKDOWN_STEP, breakdownTotal - breakdownShown)})
+          </button>
+          <button type="button" onClick={() => setBreakdownShown(breakdownTotal)}>Tout afficher ({breakdownTotal})</button>
+        </>
+      ) : (
+        <button type="button" onClick={() => setBreakdownShown(BREAKDOWN_STEP)}>Afficher moins</button>
+      )}
     </div>
   ) : null;
 
@@ -200,6 +244,7 @@ export function CcamPage({ routeVersion, onOpenMethodology }: Props) {
       />
 
       <section className="panel csp-context">
+        <CcamSearch onPick={choosePick} />
         <div className="csp-population-filters">
           <label><span>Année</span>
             <select value={year} onChange={(event) => setYear(Number(event.target.value))}>
@@ -214,17 +259,35 @@ export function CcamPage({ routeVersion, onOpenMethodology }: Props) {
           <label><span>Chapitre</span>
             <select value={chapter} onChange={(event) => chooseChapter(event.target.value)}>
               <option value="">Tous les chapitres</option>
-              {metadata.chapters.map((item) => <option value={item.label} key={item.label}>{item.label}</option>)}
+              {metadata.chapters.map((item) => <option value={item.label} key={item.label}>{chapterLabel(item.label)}</option>)}
             </select>
           </label>
-          {chapterEntry ? (
-            <label><span>Sous-chapitre</span>
+          {/* Toujours visible : la nomenclature a un niveau entre le chapitre
+              et l'acte, l'écran le montre. Sans chapitre, le menu liste tous
+              les sous-chapitres rangés par chapitre ; en choisir un pose les
+              deux niveaux. */}
+          <label><span>Sous-chapitre</span>
+            {chapterEntry ? (
               <select value={subchapter} onChange={(event) => chooseSubchapter(event.target.value)}>
                 <option value="">Tout le chapitre</option>
                 {chapterEntry.subchapters.map((item) => <option value={item.label} key={item.label}>{item.label}</option>)}
               </select>
-            </label>
-          ) : null}
+            ) : (
+              <select value="" onChange={(event) => {
+                const [nextChapter, nextSubchapter] = event.target.value.split(SUBCHAPTER_SEPARATOR);
+                if (nextChapter && nextSubchapter) { chooseChapter(nextChapter); chooseSubchapter(nextSubchapter); }
+              }}>
+                <option value="">Tous les sous-chapitres</option>
+                {metadata.chapters.map((entry) => (
+                  <optgroup label={entry.label} key={entry.label}>
+                    {entry.subchapters.map((item) => (
+                      <option value={`${entry.label}${SUBCHAPTER_SEPARATOR}${item.label}`} key={item.label}>{item.label}</option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            )}
+          </label>
           <label className="ccam-act-filter"><span>Acte</span>
             <select value={code} onChange={(event) => setCode(event.target.value)}>
               <option value="">{subchapter ? "Tout le sous-chapitre" : chapter ? "Tout le chapitre" : "Tous les actes"}</option>
@@ -253,6 +316,7 @@ export function CcamPage({ routeVersion, onOpenMethodology }: Props) {
           form={current.form}
           onForm={(key) => setForms((value) => ({ ...value, [reading]: key }))}
           headerActions={measureControl}
+          afterChart={moreControl}
           height={current.height}
           option={current.option}
           exportOption={(palette) => buildCcamReadings({ ...readingInput, tokens: palette })

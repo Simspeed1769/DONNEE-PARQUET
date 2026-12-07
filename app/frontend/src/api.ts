@@ -18,6 +18,7 @@ import type {
   MortalityOverview,
   PopulationExtractionRequest,
   CcamMetadata,
+  CcamSearchResult,
   CcamOverview,
   PopulationMetadata,
   PopulationOverview,
@@ -327,6 +328,10 @@ export function getCspEvolution(
 
 export function getCcamMetadata(signal?: AbortSignal): Promise<CcamMetadata> {
   return request<CcamMetadata>("/api/ccam/meta", signal);
+}
+
+export function searchCcam(query: string, signal?: AbortSignal): Promise<CcamSearchResult> {
+  return request<CcamSearchResult>(`/api/ccam/search?q=${encodeURIComponent(query)}`, signal);
 }
 
 export function getCcamOverview(

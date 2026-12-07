@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import unittest
 
-from app.ccam import FRANCE, REGIONS, CcamOverviewRequest, ccam_metadata, ccam_overview
+from app.ccam import FRANCE, REGIONS, CcamOverviewRequest, ccam_metadata, ccam_overview, ccam_search
 from app.main import repository
 
 YEAR = 2025
@@ -79,6 +79,23 @@ class CcamTests(unittest.TestCase):
                 _overview(**kwargs)
         with self.assertRaises(ValueError):
             ccam_overview(repository, CcamOverviewRequest(year=1999, region=FRANCE))
+
+    def test_search_ignores_accents_and_case(self) -> None:
+        accented = ccam_search(repository, "Échographie")
+        plain = ccam_search(repository, "echographie")
+        self.assertTrue(plain["acts"])
+        self.assertEqual([row["code"] for row in accented["acts"]], [row["code"] for row in plain["acts"]])
+        self.assertTrue(ccam_search(repository, "oeil")["chapters"], "« Oeil et annexes » se trouve sans ligature")
+
+    def test_search_puts_a_matching_code_first(self) -> None:
+        code = _overview()["acts"][0]["code"]
+        self.assertEqual(ccam_search(repository, code.lower())["acts"][0]["code"], code)
+
+    def test_search_treats_wildcards_as_text(self) -> None:
+        # « % » trouve les libellés qui le portent (« FiO2 … 60% »), pas tous.
+        self.assertTrue(all("%" in row["label"] for row in ccam_search(repository, "%")["acts"]))
+        self.assertEqual(ccam_search(repository, "_")["acts"], [])
+        self.assertEqual(ccam_search(repository, "   ")["acts"], [])
 
 
 if __name__ == "__main__":

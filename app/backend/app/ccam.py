@@ -24,6 +24,7 @@ par `tools/build_ccam.py`. **Optionnel** : sans eux, l'écran n'est pas offert.
 """
 from __future__ import annotations
 
+import unicodedata
 from functools import lru_cache
 from typing import Any, Protocol
 
@@ -307,3 +308,63 @@ def ccam_overview(repo: CcamRepository, payload: CcamOverviewRequest) -> dict[st
             "population": bool(population),
         },
     }
+
+
+#: La recherche rend peu de lignes : c'est un raccourci vers un filtre, pas une
+#: liste à parcourir. Au-delà de six mots, la saisie n'est plus une recherche.
+SEARCH_LIMIT = 12
+SEARCH_MAX_TOKENS = 6
+#: L'expression SQL qui plie un libellé comme `_fold` plie la saisie.
+_FOLDED_LABEL = "replace(replace(strip_accents(lower(a.libelle)), 'œ', 'oe'), 'æ', 'ae')"
+
+
+def _fold(text: str) -> str:
+    """Sans accents, sans casse, ligatures dépliées : « Œil » se trouve en
+    tapant « oeil », « échographie » en tapant « echographie »."""
+    text = text.lower().replace("œ", "oe").replace("æ", "ae")
+    decomposed = unicodedata.normalize("NFD", text)
+    return "".join(char for char in decomposed if not unicodedata.combining(char))
+
+
+def _like(token: str) -> str:
+    """Un mot tapé reste un mot : `%` et `_` n'y sont pas des jokers."""
+    return token.replace("!", "!!").replace("%", "!%").replace("_", "!_")
+
+
+def ccam_search(repo: CcamRepository, query: str) -> dict[str, Any]:
+    """Chapitres, sous-chapitres et actes dont le libellé contient tous les mots
+    tapés, ou dont le code commence par eux. Les actes sont classés : code qui
+    commence par la saisie d'abord, puis du plus fréquent au moins fréquent la
+    dernière année."""
+    _require(repo)
+    tokens = _fold(query).split()[:SEARCH_MAX_TOKENS]
+    if not tokens:
+        return {"query": query, "chapters": [], "subchapters": [], "acts": []}
+    metadata = ccam_metadata(repo)
+
+    def matches(label: str) -> bool:
+        folded = _fold(label)
+        return all(token in folded for token in tokens)
+
+    chapters = [{"label": item["label"]} for item in metadata["chapters"] if matches(item["label"])]
+    subchapters = [{"chapter": item["label"], "label": sub["label"]}
+                   for item in metadata["chapters"] for sub in item["subchapters"] if matches(sub["label"])]
+
+    conditions: list[str] = []
+    params: list[Any] = []
+    for token in tokens:
+        conditions.append(f"({_FOLDED_LABEL} LIKE ? ESCAPE '!' OR lower(a.code) LIKE ? ESCAPE '!')")
+        params += [f"%{_like(token)}%", f"{_like(token)}%"]
+    rows = repo.query(
+        f"""SELECT a.code, a.libelle, a.chapitre, a.sous_chapitre, v.actes
+            FROM ccam_actes a
+            LEFT JOIN (SELECT code, SUM(nb_actes)::DOUBLE AS actes FROM ccam
+                       WHERE niveau = 'national' AND annee = ? GROUP BY 1) v USING (code)
+            WHERE {" AND ".join(conditions)}
+            ORDER BY (lower(a.code) LIKE ? ESCAPE '!') DESC, v.actes DESC NULLS LAST, a.code
+            LIMIT ?""",
+        [metadata["default_year"], *params, f"{_like(tokens[0])}%", SEARCH_LIMIT])
+    acts = [{"code": row["code"], "label": row["libelle"], "chapter": row["chapitre"],
+             "subchapter": row["sous_chapitre"], "actes": _float(row["actes"])} for row in rows]
+    return {"query": query, "chapters": chapters[:SEARCH_LIMIT],
+            "subchapters": subchapters[:SEARCH_LIMIT], "acts": acts}

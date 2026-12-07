@@ -1446,14 +1446,21 @@ liste les 300 plus fréquents du périmètre). Un clic sur une barre ouvre ce
 qu’elle représente : chapitre, sous-chapitre, acte (qui bascule sur
 l’Évolution) ou territoire.
 
+**Recherche** (`ccam/CcamSearch.tsx`, `GET /api/ccam/search?q=`) : un mot du
+libellé ou le début d’un code, sans accents ni majuscules ; elle rend
+chapitres, sous-chapitres et actes (12 au plus chacun), et un choix pose les
+filtres. Les chapitres portent un sous-titre en langage courant
+(« Appareil circulatoire — cœur et vaisseaux »). Chaque repère et la mesure
+choisie ont leur « ? » (`CCAM_HINTS`).
+
 | Lecture | Mesures | Formes | Conditions |
 |---|---|---|---|
-| Évolution | Actes · Ambulatoire · Séjours · Durée | Courbe · Barres | séjours et durée moyenne pour **un acte seul** |
-| Territoire | Actes · Pour 1 000 hab. · Ambulatoire | Classement · Barres | pas de carte : territoires ATIH regroupés |
-| Répartition | Actes · Ambulatoire | Classement · Barres · Camembert | par chapitre ou sous-chapitre ; camembert sur les actes et 8 parts au plus |
-| Actes | Actes · Ambulatoire · Évolution | Classement | 25 premiers ; part et évolution parmi les 100 plus fréquents |
+| Évolution | Actes · Part ambulatoire · Séjours · Durée | Courbe · Barres | séjours et durée moyenne pour **un acte seul** |
+| Territoire | Actes · Pour 1 000 hab. · Part ambulatoire | Carte · Classement | la Corse porte la valeur de PACA (un seul territoire ATIH) ; l’outre-mer hors cadrage, dans le classement |
+| Répartition | Actes · Part ambulatoire | Classement · Barres · Camembert | par chapitre ou sous-chapitre ; 10 premiers puis « Afficher plus », pas de barre « Autres » ; camembert sur les actes et 8 parts au plus |
+| Actes | Actes · Part ambulatoire · Évolution | Classement | 25 premiers ; part et évolution parmi les 100 plus fréquents |
 
-Règles tenues par le serveur et ses 8 tests (`tests/test_ccam.py`) :
+Règles tenues par le serveur et ses 11 tests (`tests/test_ccam.py`) :
 - le national se lit sur la table nationale, les territoires sur la table
   régionale, **jamais l’un déduit de l’autre** (le masquage fait environ
   140 000 actes d’écart par an) ;

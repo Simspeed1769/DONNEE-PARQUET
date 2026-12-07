@@ -96,7 +96,7 @@ from .mortality import (
     mortality_overview,
 )
 from .simulate import SimulationRequest, simulate
-from .ccam import CcamOverviewRequest, ccam_metadata, ccam_overview
+from .ccam import CcamOverviewRequest, ccam_metadata, ccam_overview, ccam_search
 from .population import (
     POPULATION_DIMENSIONS,
     POPULATION_MEASURES,
@@ -474,6 +474,14 @@ def csp_regions_geojson() -> FileResponse:
 def ccam_metadata_view() -> dict[str, Any]:
     try:
         return ccam_metadata(repository)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/api/ccam/search")
+def ccam_search_view(q: str = "") -> dict[str, Any]:
+    try:
+        return ccam_search(repository, q[:200])
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 

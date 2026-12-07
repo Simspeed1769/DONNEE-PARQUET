@@ -19,6 +19,7 @@ import { EChart, type EChartsOption } from "../charts/EChart";
 import type { ChartTokens } from "../charts/tokens";
 import { csvFromRows } from "../utils";
 import { ExportPngButton } from "./ExportPngButton";
+import { InfoHint } from "./InfoHint";
 import { PaletteChoice } from "./PaletteChoice";
 import { ViewSwitch } from "./ViewSwitch";
 /** Un repère chiffré. Le type vivait dans `KpiStrip`, supprimé avec la bande
@@ -31,6 +32,8 @@ export type KpiItem = {
   detail?: string;
   /** Une phrase entière plutôt qu'un nombre nu. */
   sentence?: boolean;
+  /** Ce que le repère veut dire, derrière une icône « ? ». */
+  hint?: string;
 };
 
 type Props = {
@@ -161,7 +164,7 @@ export function ChartShell({
               {highlights.map((item) => (
                 <span key={item.key} className="damir-highlight">
                   <strong>{item.value}</strong>
-                  <small>{item.label}</small>
+                  <small>{item.label}{item.hint ? <> <InfoHint label={item.label}>{item.hint}</InfoHint></> : null}</small>
                 </span>
               ))}
             </div>

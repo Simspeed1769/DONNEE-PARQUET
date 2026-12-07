@@ -369,6 +369,14 @@ export type CcamOverview = {
   quality: { source: string; scope: string; limitations: string[]; population: boolean };
 };
 
+/** Ce que la recherche des Actes CCAM trouve : de quoi poser un filtre. */
+export type CcamSearchResult = {
+  query: string;
+  chapters: Array<{ label: string }>;
+  subchapters: Array<{ chapter: string; label: string }>;
+  acts: Array<{ code: string; label: string; chapter: string; subchapter: string; actes: number | null }>;
+};
+
 export type MortalityMetadata = {
   available: boolean;
   years: number[];
