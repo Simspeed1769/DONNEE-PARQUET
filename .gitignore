@@ -86,3 +86,6 @@ data/cube_damir_ancien.parquet
 
 # Sources brutes Open CCAM et nomenclature CCAM : retéléchargeables, lourdes.
 data/ccam/source/
+
+# Livrables client : restent sur le poste, jamais sur GitHub (dépôt public).
+livrables/
